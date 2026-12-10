@@ -1,0 +1,27 @@
+# Afhankelijkheden
+node_modules
+
+# Build
+dist
+dist-ssr
+*.tsbuildinfo
+.vite
+
+# Omgevingsvariabelen
+.env
+.env.*
+!.env.example
+
+# Editor en besturingssysteem
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# Lokale hulpmiddelen van de editor
+.freebuff
+
+# Logs
+*.log
+npm-debug.log*

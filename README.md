@@ -1,0 +1,80 @@
+# BronWijzer
+
+BronWijzer is een Nederlandstalige webapp die helpt bij bronvermelding volgens APA 7.
+Je plakt of uploadt een tekst en ziet per zin waar een bron hoort. De app geeft twee
+in-tekstvarianten, een uitleg en een kant-en-klare regel voor je literatuurlijst.
+
+De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen wat je nodig hebt.
+
+## Wat de app doet
+
+- **Tekst analyseren** — plak tekst of open een `.txt`, `.md`, `.docx` of `.pdf`. Zinnen krijgen
+  een kleur: oranje voor actie nodig, blauw voor bron aanbevolen, groen voor compleet.
+  Bij elk punt zie je waarom, twee varianten voor in de tekst en de APA-lijstregel.
+- **Echte bron zoeken** — zoek per punt in OpenAlex, Crossref en Wikipedia. Gebruik een treffer
+  direct als APA-voorbeeld; de bron komt in je literatuurlijst.
+- **Snelle voorbeelden** — dertien brontypes met invulhulp, plus een veld voor een DOI of webadres
+  dat titel, auteur en jaar ophaalt.
+- **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
+  naar Word of Google Docs, inclusief opmaak.
+- **AI (optioneel)** — de slimme analyse werkt altijd, zonder sleutel. Met een eigen Google Gemini-
+  of OpenRouter-sleutel kun je extra verbeterpunten vragen. De sleutel blijft in de browser.
+
+## Lokaal draaien
+
+Je hebt [Node.js](https://nodejs.org/) 18 of nieuwer nodig.
+
+```bash
+npm install
+npm run dev
+```
+
+Open daarna <http://127.0.0.1:5173>.
+
+## Productie-build
+
+```bash
+npm run build     # maakt de map dist
+npm run preview   # bekijk de build lokaal
+```
+
+## Online zetten met Vercel
+
+1. Zet dit project op GitHub.
+2. Ga in Vercel naar **Add New → Project** en importeer de repository.
+3. Vercel herkent Vite zelf. De instellingen staan ook in `vercel.json`:
+   - buildcommando: `npm run build`
+   - outputmap: `dist`
+4. Klik op **Deploy**. Er zijn geen omgevingsvariabelen nodig.
+
+De herschrijfregel in `vercel.json` zorgt dat elke link naar `index.html` gaat.
+
+## Privacy en bronnen
+
+- De app heeft geen account en geen database. Je tekst blijft in je browser.
+- De bronzoeker en het ophalen van DOI-gegevens sturen alleen je zoekterm of DOI naar
+  OpenAlex, Crossref en Wikipedia.
+- Zonder AI-sleutel gaat er geen tekst naar een AI-dienst. Met een sleutel gebeurt dat alleen
+  als je zelf op **Vraag AI om verbeterpunten** klikt.
+- Een geüploade `.docx` of `.pdf` wordt alleen in de browser uitgelezen.
+
+## Projectstructuur
+
+```
+src/
+  App.tsx                 tabs, literatuurlijst, toast
+  components/             Analyzer, SourceExplorer, ReferenceList, AiPanel, SourceFinder
+  lib/
+    apa.ts                APA-opmaak en hulpjes
+    sources.ts            de dertien brontypes
+    analyze.ts            zinsplitsing en adviesregels
+    find.ts               OpenAlex, Crossref, Wikipedia en DOI-opzoek
+    ai.ts                 slimme analyse en de optionele AI-call
+    readFile.ts           .txt, .md, .docx en .pdf uitlezen
+  styles.css              het volledige ontwerp
+```
+
+## Let op
+
+BronWijzer is een hulpmiddel en geen officiële APA-publicatie. Volg altijd de richtlijnen van je
+opleiding of instelling.

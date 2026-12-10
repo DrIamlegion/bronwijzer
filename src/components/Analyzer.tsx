@@ -1,0 +1,768 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  citeFromPlain,
+  parseAuthors,
+  plainText,
+  runsToHtml,
+  sampleCitation,
+  stripQuotes,
+} from '../lib/apa';
+import type { SampleSource } from '../lib/apa';
+import { analyse, groupOf, SAMPLE_TEXT } from '../lib/analyze';
+import type { Advice } from '../lib/analyze';
+import { readDocument, ACCEPTED_TYPES } from '../lib/readFile';
+import { buildFoundReference } from '../lib/find';
+import type { FoundSource } from '../lib/find';
+import type { ListEntry, Run } from '../lib/types';
+import { CopyBlock, RefText } from './CopyButton';
+import { SourceFinder } from './SourceFinder';
+import { AiPanel } from './AiPanel';
+
+type Props = {
+  entries: ListEntry[];
+  active: boolean;
+  onAdd: (data: { runs: Run[]; sortKey: string; origin: string }) => string | null;
+};
+
+const KIND_LABEL: Record<string, string> = {
+  quote: 'Citaat',
+  claim: 'Feit of cijfer',
+  paraphrase: 'Parafrase',
+  incomplete: 'Onvolledige verwijzing',
+  url: 'Losse URL',
+};
+
+const GROUP_LABEL: Record<string, string> = {
+  action: 'Actie nodig',
+  recommend: 'Bron aanbevolen',
+  complete: 'Compleet',
+};
+
+type CardSource = { mode: 'new' } | { mode: 'entry'; entryId: string; page: string };
+
+export function Analyzer({ entries, active, onAdd }: Props) {
+  const [text, setText] = useState('');
+  const [fileName, setFileName] = useState('');
+  const [editing, setEditing] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const [hideComplete, setHideComplete] = useState(false);
+  const [cardSources, setCardSources] = useState<Record<string, CardSource>>({});
+  const fileInput = useRef<HTMLInputElement>(null);
+  const splitRef = useRef<HTMLDivElement>(null);
+  const leftRef = useRef<HTMLDivElement>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
+  const [source, setSource] = useState<SampleSource>({
+    author: 'De Vries, J.',
+    year: '2024',
+    title: '',
+    page: '18',
+  });
+
+  const analysis = useMemo(() => analyse(text), [text]);
+  const cite = useMemo(() => sampleCitation(source), [source]);
+  const adviceNumbers = useMemo(() => {
+    const map = new Map<number, number>();
+    analysis.advices.forEach((advice, index) => map.set(advice.sentenceId, index + 1));
+    return map;
+  }, [analysis.advices]);
+  const visibleAdvices = useMemo(
+    () => (onlyMissing ? analysis.advices.filter((advice) => !advice.hasCitation) : analysis.advices),
+    [analysis.advices, onlyMissing],
+  );
+  const activeIndex = visibleAdvices.findIndex((advice) => advice.sentenceId === activeId);
+
+  useEffect(() => {
+    if (!active) return;
+
+    function fit() {
+      const grid = splitRef.current;
+      if (!grid) return;
+      if (window.innerWidth <= 940) {
+        grid.style.height = '';
+        return;
+      }
+      const top = grid.getBoundingClientRect().top + window.scrollY;
+      const height = window.innerHeight - top - 16;
+      grid.style.height = `${Math.max(440, height)}px`;
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [active]);
+
+  function scrollToCard(sentenceId: number) {
+    const box = rightRef.current;
+    const card = box?.querySelector<HTMLElement>(`[data-card="${sentenceId}"]`);
+    if (!box || !card) return;
+    const delta = card.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    box.scrollTo({ top: box.scrollTop + delta - 10, behavior: 'smooth' });
+  }
+
+  function scrollToSentence(sentenceId: number) {
+    const box = leftRef.current;
+    const sentence = box?.querySelector<HTMLElement>(`[data-sentence="${sentenceId}"]`);
+    if (!box || !sentence) return;
+    const delta = sentence.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    box.scrollTo({ top: box.scrollTop + delta - 90, behavior: 'smooth' });
+  }
+
+  function openAdvice(sentenceId: number) {
+    setActiveId(sentenceId);
+    window.requestAnimationFrame(() => scrollToCard(sentenceId));
+  }
+
+  function step(delta: number) {
+    if (visibleAdvices.length === 0) return;
+    const next =
+      activeIndex === -1
+        ? delta > 0
+          ? 0
+          : visibleAdvices.length - 1
+        : Math.min(visibleAdvices.length - 1, Math.max(0, activeIndex + delta));
+    const advice = visibleAdvices[next];
+    setActiveId(advice.sentenceId);
+    window.requestAnimationFrame(() => {
+      scrollToCard(advice.sentenceId);
+      scrollToSentence(advice.sentenceId);
+    });
+  }
+
+  async function handleFile(file: File) {
+    setBusy(true);
+    setError('');
+    try {
+      const content = await readDocument(file);
+      if (!content.trim()) {
+        setError(
+          'Dit bestand bevat geen leesbare tekst. Is het een scan? Kopieer de tekst en plak die hier.',
+        );
+        return;
+      }
+      setText(content.trim());
+      setFileName(file.name);
+      setEditing(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Het bestand kon niet worden gelezen.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function cardSource(advice: Advice): CardSource {
+    return cardSources[advice.id] ?? { mode: 'new' };
+  }
+
+  function citeFor(advice: Advice) {
+    const config = cardSource(advice);
+    if (config.mode === 'entry') {
+      const entry = entries.find((item) => item.id === config.entryId);
+      if (entry) {
+        return sampleCitation({ ...citeFromPlain(entry.plain), page: config.page });
+      }
+    }
+    return cite;
+  }
+
+  function setCardMode(advice: Advice, value: string) {
+    setCardSources((current) => {
+      const previous = current[advice.id];
+      const page = previous && previous.mode === 'entry' ? previous.page : '';
+      return {
+        ...current,
+        [advice.id]: value === 'new' ? { mode: 'new' } : { mode: 'entry', entryId: value, page },
+      };
+    });
+  }
+
+  function setCardPage(advice: Advice, page: string) {
+    setCardSources((current) => {
+      const existing = current[advice.id];
+      if (!existing || existing.mode !== 'entry') return current;
+      return { ...current, [advice.id]: { ...existing, page } };
+    });
+  }
+
+  function useFoundSource(advice: Advice, found: FoundSource) {
+    const built = buildFoundReference(found);
+    const id = onAdd({
+      runs: built.runs,
+      sortKey: built.sortKey,
+      origin: `Gevonden via ${found.provider}`,
+    });
+    if (id) {
+      setCardSources((current) => ({
+        ...current,
+        [advice.id]: { mode: 'entry', entryId: id, page: '' },
+      }));
+    }
+  }
+
+  function entryLabel(entry: ListEntry) {
+    const parsed = citeFromPlain(entry.plain);
+    const authors = parseAuthors(parsed.author);
+    const name =
+      authors.length === 0
+        ? entry.sortKey
+        : authors.length === 1
+          ? authors[0].surname
+          : authors.length === 2
+            ? `${authors[0].surname} & ${authors[1].surname}`
+            : `${authors[0].surname} et al.`;
+    return parsed.year ? `${name} (${parsed.year})` : name;
+  }
+
+  const hasText = text.trim().length > 0;
+  const docName = fileName || 'Geplakte tekst';
+
+  return (
+    <div className="analyze-grid" ref={splitRef}>
+      <div className="col-left" ref={leftRef}>
+        <section
+          className="panel panel--doc"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault();
+            const file = event.dataTransfer.files?.[0];
+            if (file) void handleFile(file);
+          }}
+        >
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">Stap 1</p>
+              <h2>Jouw tekst</h2>
+            </div>
+            <span className="pill pill--ro">Alleen-lezen</span>
+          </div>
+
+          {!hasText && (
+            <p className="lede">
+              Plak je tekst of sleep een document hierheen. Wij lezen alleen mee en veranderen niets
+              aan je bestand.
+            </p>
+          )}
+
+          {hasText && !editing && (
+            <div className="doc-compact">
+              <span className="doc-compact-main">
+                <span className="doc-compact-name">{docName}</span>
+                <span className="doc-compact-meta">
+                  {analysis.stats.words} woorden · {analysis.stats.sentences} zinnen ·{' '}
+                  {analysis.stats.flagged} aandachtspunten
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setEditing(true)}
+              >
+                Tekst aanpassen / nieuw bestand
+              </button>
+            </div>
+          )}
+
+          {(editing || !hasText) && (
+            <>
+              <div className="doc-toolbar">
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={() => fileInput.current?.click()}
+                  disabled={busy}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  {busy ? 'Bezig met lezen…' : 'Bestand kiezen'}
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept={ACCEPTED_TYPES}
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void handleFile(file);
+                    event.target.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => {
+                    setText(SAMPLE_TEXT);
+                    setFileName('');
+                    setError('');
+                    setEditing(false);
+                  }}
+                >
+                  Voorbeeldtekst
+                </button>
+                {hasText && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => setEditing(false)}
+                  >
+                    Toon analyse
+                  </button>
+                )}
+                {hasText && (
+                  <button
+                    type="button"
+                    className="btn btn--quiet btn--sm"
+                    onClick={() => {
+                      setText('');
+                      setFileName('');
+                      setActiveId(null);
+                      setError('');
+                    }}
+                  >
+                    Wissen
+                  </button>
+                )}
+              </div>
+
+              <p className="file-note">
+                {fileName ? (
+                  <>
+                    <strong>{fileName}</strong> is alleen uitgelezen in je browser. Het originele
+                    bestand is niet gewijzigd.
+                  </>
+                ) : (
+                  'Ondersteund: .txt, .md, .docx en .pdf. Bestanden blijven op je eigen computer.'
+                )}
+              </p>
+
+              {error && <p className="alert">{error}</p>}
+
+              <label className="paste-area">
+                <span className="sr-only">Plak hier je tekst</span>
+                <textarea
+                  value={text}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setFileName('');
+                  }}
+                  onPaste={(event) => {
+                    const pasted = event.clipboardData?.getData('text') ?? '';
+                    if (pasted.trim().length >= 120) {
+                      window.setTimeout(() => setEditing(false), 0);
+                    }
+                  }}
+                  placeholder="Plak hier de tekst uit je document…"
+                  rows={hasText ? 10 : 8}
+                />
+              </label>
+
+              {!hasText && (
+                <div className="dropzone">
+                  <p>Of sleep hier een bestand</p>
+                  <p className="muted">.txt, .md, .docx of .pdf</p>
+                </div>
+              )}
+            </>
+          )}
+
+          {hasText && !editing && (
+            <>
+              {error && <p className="alert">{error}</p>}
+              <div className="doc-body" aria-label="Je tekst, alleen-lezen">
+                {analysis.paragraphs.map((paragraph, paragraphIndex) => (
+                  <p className="doc-para" key={paragraphIndex}>
+                    {paragraph.sentences.map((sentence) => {
+                      const group = groupOf(sentence.kind);
+                      if (!group || (group === 'complete' && hideComplete)) {
+                        return <span key={sentence.id}>{sentence.text} </span>;
+                      }
+                      if (group === 'complete') {
+                        return (
+                          <span
+                            key={sentence.id}
+                            className="sent sent--complete"
+                            title="Deze zin heeft al een volledige bron"
+                          >
+                            {sentence.text}
+                          </span>
+                        );
+                      }
+                      return (
+                        <button
+                          type="button"
+                          key={sentence.id}
+                          data-sentence={sentence.id}
+                          className={`sent sent--${group}${
+                            activeId === sentence.id ? ' is-active' : ''
+                          }`}
+                          onClick={() => openAdvice(sentence.id)}
+                          title="Open het advies bij deze zin"
+                        >
+                          {sentence.text}
+                          <span className="sent-num" aria-hidden="true">
+                            {adviceNumbers.get(sentence.id) ?? ''}
+                          </span>
+                          <span className="sr-only"> — aandachtspunt, open het advies</span>
+                        </button>
+                      );
+                    })}
+                  </p>
+                ))}
+              </div>
+
+              <div className="legend">
+                <span className="legend-item">
+                  <i className="dot dot--action" /> Actie nodig
+                </span>
+                <span className="legend-item">
+                  <i className="dot dot--recommend" /> Bron aanbevolen
+                </span>
+                <span className="legend-item">
+                  <i className="dot dot--complete" /> Compleet
+                </span>
+                <label className="legend-filter">
+                  <input
+                    type="checkbox"
+                    checked={hideComplete}
+                    onChange={(event) => setHideComplete(event.target.checked)}
+                  />
+                  Complete bronnen verbergen
+                </label>
+              </div>
+            </>
+          )}
+        </section>
+
+        {hasText && (
+          <div className="stats">
+            <div className="stat">
+              <span className="stat-num">{analysis.stats.words}</span>
+              <span className="stat-label">woorden</span>
+            </div>
+            <div className="stat">
+              <span className="stat-num">{analysis.stats.sentences}</span>
+              <span className="stat-label">zinnen</span>
+            </div>
+            <div className="stat">
+              <span className="stat-num">{analysis.stats.flagged}</span>
+              <span className="stat-label">aandachtspunten</span>
+            </div>
+            <div className="stat">
+              <span className="stat-num">{analysis.stats.ok}</span>
+              <span className="stat-label">compleet</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="col-right" ref={rightRef}>
+        <section className="panel panel--advice">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">Stap 2</p>
+              <h2>Advies per punt</h2>
+            </div>
+            {analysis.advices.length > 0 && (
+              <span className="pill">
+                {onlyMissing && visibleAdvices.length !== analysis.advices.length
+                  ? `${visibleAdvices.length} van ${analysis.advices.length} punten`
+                  : `${analysis.advices.length} punten`}
+              </span>
+            )}
+          </div>
+          <p className="lede">
+            Klik links op een gemarkeerde zin of blader hier met ‘Vorige’ en ‘Volgende’. Elk punt
+            gebruikt de bron die jij kiest.
+          </p>
+
+          {analysis.advices.length > 0 && (
+            <div className="advice-filterbar">
+              <div className="advice-filter" role="group" aria-label="Filter de adviezen">
+                <button
+                  type="button"
+                  aria-pressed={!onlyMissing}
+                  onClick={() => setOnlyMissing(false)}
+                >
+                  Toon alles
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={onlyMissing}
+                  onClick={() => setOnlyMissing(true)}
+                >
+                  Alleen ontbrekende bronnen
+                </button>
+              </div>
+              {entries.length > 0 && (
+                <span className="advice-filter-hint">Kies per punt een bron uit je lijst</span>
+              )}
+            </div>
+          )}
+
+          {visibleAdvices.length > 0 && (
+            <div className="advice-nav">
+              <button
+                type="button"
+                className="btn btn--ghost btn--xs"
+                onClick={() => step(-1)}
+                disabled={activeIndex <= 0}
+              >
+                ‹ Vorige
+              </button>
+              <span className="advice-nav-pos">
+                {activeIndex >= 0
+                  ? `Punt ${activeIndex + 1} van ${visibleAdvices.length}`
+                  : `${visibleAdvices.length} punten`}
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--xs"
+                onClick={() => step(1)}
+                disabled={activeIndex >= visibleAdvices.length - 1}
+              >
+                Volgende ›
+              </button>
+            </div>
+          )}
+
+          <AiPanel analysis={analysis} />
+
+          <details className="source-box">
+            <summary>
+              <span className="source-box-title">Nieuwe bron voor de adviezen</span>
+              <span className="source-box-value">
+                {source.author || '[Auteur]'} ({source.year || 'z.d.'}) · aanpassen
+              </span>
+            </summary>
+            <div className="field-grid field-grid--tight">
+              <label className="field">
+                <span>Auteur (achternaam, voorletters)</span>
+                <input
+                  value={source.author}
+                  onChange={(event) => setSource({ ...source, author: event.target.value })}
+                  placeholder="De Vries, J."
+                />
+              </label>
+              <label className="field">
+                <span>Jaar</span>
+                <input
+                  value={source.year}
+                  onChange={(event) => setSource({ ...source, year: event.target.value })}
+                  placeholder="2024"
+                />
+              </label>
+              <label className="field">
+                <span>Titel (voor de literatuurlijst)</span>
+                <input
+                  value={source.title}
+                  onChange={(event) => setSource({ ...source, title: event.target.value })}
+                  placeholder="Titel van de bron"
+                />
+              </label>
+              <label className="field">
+                <span>Paginanummer</span>
+                <input
+                  value={source.page}
+                  onChange={(event) => setSource({ ...source, page: event.target.value })}
+                  placeholder="18"
+                />
+              </label>
+            </div>
+          </details>
+
+          {!hasText && (
+            <div className="empty">
+              <p className="empty-title">Nog geen tekst om te bekijken</p>
+              <p>
+                Plak links je tekst of kies een bestand. Daarna zie je per zin een advies met twee
+                varianten voor in de tekst en de bijbehorende regel voor je literatuurlijst.
+              </p>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  setText(SAMPLE_TEXT);
+                  setFileName('');
+                  setEditing(false);
+                }}
+              >
+                Bekijk een voorbeeldtekst
+              </button>
+            </div>
+          )}
+
+          {hasText && analysis.advices.length === 0 && (
+            <div className="empty">
+              <p className="empty-title">Geen aandachtspunten gevonden</p>
+              <p>
+                In deze tekst hebben we geen zinnen gevonden waar duidelijk een bron ontbreekt.
+                Controleer zelf nog of elke verwijzing ook in je literatuurlijst staat.
+              </p>
+            </div>
+          )}
+
+          {hasText && analysis.advices.length > 0 && visibleAdvices.length === 0 && (
+            <div className="empty">
+              <p className="empty-title">Alle punten hebben al een bron</p>
+              <p>Kies ‘Toon alles’ om ook de punten met een onvolledige verwijzing te zien.</p>
+            </div>
+          )}
+
+          {visibleAdvices.map((advice) => {
+            const sentence = analysis.paragraphs
+              .flatMap((paragraph) => paragraph.sentences)
+              .find((item) => item.id === advice.sentenceId);
+            const sentenceText = stripQuotes(sentence?.text ?? '');
+            const config = cardSource(advice);
+            const picked = config.mode === 'entry' ? config : null;
+            const pickedEntry = picked ? entries.find((item) => item.id === picked.entryId) : null;
+            const current = citeFor(advice);
+            const referenceRuns = pickedEntry ? pickedEntry.runs : current.reference;
+            const referenceText = pickedEntry ? pickedEntry.plain : plainText(current.reference);
+
+            return (
+              <article
+                key={advice.id}
+                id={advice.id}
+                data-card={advice.sentenceId}
+                className={`advice-card advice-card--${advice.group}${
+                  activeId === advice.sentenceId ? ' is-active' : ''
+                }`}
+              >
+                <div className="advice-top">
+                  <span className={`badge badge--${advice.group}`}>
+                    <i className="dot" /> {KIND_LABEL[advice.kind] ?? advice.badge}
+                  </span>
+                  <span className="advice-where">
+                    Punt {adviceNumbers.get(advice.sentenceId) ?? 1} ·{' '}
+                    {GROUP_LABEL[advice.group]}
+                  </span>
+                </div>
+
+                <p className="advice-sentence">“{sentenceText}”</p>
+
+                <SourceFinder
+                  sentence={sentenceText}
+                  onUse={(found) => useFoundSource(advice, found)}
+                />
+
+                {entries.length > 0 && (
+                  <div className={`card-source${picked ? '' : ' card-source--solo'}`}>
+                    <label className="field">
+                      <span className="field-label">Bron voor deze zin</span>
+                      <select
+                        value={picked ? picked.entryId : 'new'}
+                        onChange={(event) => setCardMode(advice, event.target.value)}
+                      >
+                        <option value="new">Nieuwe bron (eigen gegevens)</option>
+                        {entries.map((entry) => (
+                          <option value={entry.id} key={entry.id}>
+                            {entryLabel(entry)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {picked && (
+                      <label className="field">
+                        <span className="field-label">Paginanummer</span>
+                        <input
+                          value={picked.page}
+                          onChange={(event) => setCardPage(advice, event.target.value)}
+                          placeholder="18"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                <div className="advice-block">
+                  <h3>Waarom hier een bron?</h3>
+                  <p>{advice.reason}</p>
+                </div>
+
+                <div className="advice-block">
+                  <h3>Twee varianten voor in de tekst</h3>
+                  <CopyBlock label="Tussen haakjes, aan het eind" text={current.parenthetical}>
+                    {current.parenthetical}
+                  </CopyBlock>
+                  <CopyBlock label="In de lopende zin" text={current.narrative}>
+                    {current.narrative} <span className="muted">…</span>
+                  </CopyBlock>
+                  <p className="mini-hint">
+                    De lopende variant zet je aan het begin van de zin. De haakjes-variant zet je
+                    vlak voor de punt.
+                  </p>
+                </div>
+
+                <div className="advice-block">
+                  <h3>Citaat of parafrase?</h3>
+                  <div className="compare">
+                    <div className="compare-col">
+                      <span className="compare-tag">Parafrase</span>
+                      <p>Eigen woorden. Geen aanhalingstekens. Wel auteur en jaar.</p>
+                      <p className="compare-example">… {current.shortParenthetical}</p>
+                    </div>
+                    <div className="compare-col compare-col--quote">
+                      <span className="compare-tag">Letterlijk citaat</span>
+                      <p>Aanhalingstekens én paginanummer (of tijdstempel).</p>
+                      <p className="compare-example">“…” {current.parenthetical}</p>
+                    </div>
+                  </div>
+                  <p className="mini-hint">{advice.hint}</p>
+                </div>
+
+                <div className="advice-block advice-block--ref">
+                  <h3>Zo ziet het in je APA-lijst</h3>
+                  <CopyBlock
+                    label="Literatuurlijstregel"
+                    className="copyblock--ref"
+                    text={referenceText}
+                    html={runsToHtml(referenceRuns)}
+                  >
+                    <span className="apa-entry">
+                      <RefText runs={referenceRuns} />
+                    </span>
+                  </CopyBlock>
+                  <div className="advice-ref-actions">
+                    {picked ? (
+                      <span className="mini-hint">Deze bron staat al in je literatuurlijst.</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--xs"
+                        onClick={() =>
+                          onAdd({
+                            runs: current.reference,
+                            sortKey: current.sortKey,
+                            origin: 'Uit de analyse',
+                          })
+                        }
+                      >
+                        + In mijn lijst
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+
+          {analysis.truncated > 0 && (
+            <p className="mini-hint">
+              Nog {analysis.truncated} aandachtspunten niet getoond. Kort je tekst in of controleer
+              de rest zelf.
+            </p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
