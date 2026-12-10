@@ -22,6 +22,9 @@ Thumbs.db
 # Lokale hulpmiddelen van de editor
 .freebuff
 
+# Vercel-koppeling van deze map
+.vercel
+
 # Logs
 *.log
 npm-debug.log*
