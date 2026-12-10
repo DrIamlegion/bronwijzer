@@ -13,7 +13,7 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   Bij elk punt zie je waarom, twee varianten voor in de tekst en de APA-lijstregel.
 - **Echte bron zoeken** — zoek per punt in OpenAlex, Crossref en Wikipedia. Gebruik een treffer
   direct als APA-voorbeeld; de bron komt in je literatuurlijst.
-- **Snelle voorbeelden** — dertien brontypes met invulhulp, plus een veld voor een DOI of webadres
+- **Snelle voorbeelden** — veertien brontypes met invulhulp, plus een veld voor een DOI of webadres
   dat titel, auteur en jaar ophaalt.
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
   naar Word of Google Docs, inclusief opmaak.
@@ -66,7 +66,7 @@ src/
   components/             Analyzer, SourceExplorer, ReferenceList, AiPanel, SourceFinder
   lib/
     apa.ts                APA-opmaak en hulpjes
-    sources.ts            de dertien brontypes
+    sources.ts            de veertien brontypes
     analyze.ts            zinsplitsing en adviesregels
     find.ts               OpenAlex, Crossref, Wikipedia en DOI-opzoek
     ai.ts                 slimme analyse en de optionele AI-call
