@@ -42,8 +42,8 @@ const CASES: Case[] = [
   },
   {
     text: 'Gemeenten bieden extra cursussen aan voor laaggeletterden.',
-    expect: 'none',
-    note: 'Alleen losse woorden als cursussen en laaggeletterdheid; dat is te weinig.',
+    expect: 'hit',
+    note: 'Cursussen voor laaggeletterden bij een gemeente; wel Engelstalig.',
   },
   {
     text: 'De woningmarkt in Amsterdam is in tien jaar sterk veranderd.',
