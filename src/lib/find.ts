@@ -41,7 +41,7 @@ const STOPWORDS = new Set(
     'blijkt blijken toont tonen laat laten zien volgens onderzoek studies studie cijfers resultaten concludeert concluderen ongeveer rond bijna ruim kwart helft aantal mensen jaar jaren nieuw nieuwe grote kleine heeft hebben gebruikt gebruiken ' +
     'leveren leverde stijgt daalt procent tien twintig dertig veertig vijftig zestig zeventig tachtig negentig honderd duizend miljoen miljard nederland nederlandse ' +
     'moet moeten kan kunnen wil willen gaat gaan doen doet bieden biedt staat staan zag ziet ervaart ervaren ' +
-    'beter slechter ooit minder extra sterk zwak groter groter worden blijven lijkt lijken'
+    'beter slechter ooit minder extra sterk zwak groter worden blijven lijkt lijken'
   ).split(' '),
 );
 
@@ -225,10 +225,14 @@ export function searchQuery(sentence: string): string {
 const MIN_STEM = 4;
 
 function stemHits(haystack: string, words: string[]): number {
-  const text = haystack.toLowerCase();
-  return new Set(
-    words.filter((word) => text.includes(word.toLowerCase().slice(0, MIN_STEM))),
-  ).size;
+  // Elk woord in de titel moet met de stam beginnen. "community" is dan geen
+  // treffer meer voor "municipalities".
+  const tokens = haystack
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  const stems = words.map((word) => word.toLowerCase().slice(0, MIN_STEM));
+  return new Set(stems.filter((stem) => tokens.some((token) => token.startsWith(stem)))).size;
 }
 
 /**
