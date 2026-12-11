@@ -16,7 +16,8 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
 - **Snelle voorbeelden** — veertien brontypes met invulhulp, plus een veld voor een DOI of webadres
   dat titel, auteur en jaar ophaalt.
 - **Controle** — de app vergelijkt de verwijzingen in je tekst met je literatuurlijst. Je ziet wat
-  ontbreekt en wat nergens wordt genoemd.
+  ontbreekt en wat nergens wordt genoemd. Staat een naam wel in de lijst maar met een ander jaar,
+  dan zegt de melding welk jaar er in de lijst staat.
 - **Uitleg** — een korte pagina over de kleuren, citaat en parafrase, je gegevens en het melden van
   een fout.
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
@@ -79,17 +80,23 @@ src/
   styles.css              het volledige ontwerp
 scripts/
   searchCheck.ts          controle van de zoekterm en de treffers
+  coverageCheck.ts        controle van de lijstcontrole (tekst tegenover lijst)
 ```
 
 ## Controle van de zoeklogica
 
 ```bash
-npm run check:search              # zoekterm en echte treffers
-npm run check:search -- --offline # alleen de zoekterm, zonder internet
+npm run check:search              # lijstcontrole, zoekterm en echte treffers
+npm run check:search -- --offline # lijstcontrole en zoekterm, zonder internet
+npm run check:coverage            # alleen de lijstcontrole
 ```
 
-De controle gebruikt vaste zinnen met een verwachting: wel of geen treffer. Draai hem na elke
+De zoekcontrole gebruikt vaste zinnen met een verwachting: wel of geen treffer. Draai hem na elke
 wijziging in `src/lib/find.ts`.
+
+De lijstcontrole gebruikt vaste gevallen met een verwachting: twee auteurs, et al., z.d. en een
+verkeerd jaartal. Een verkeerd jaartal moet een melding geven; een juiste verwijzing niet. Draai
+hem na elke wijziging in `src/lib/coverage.ts`.
 
 ## Let op
 
