@@ -39,7 +39,9 @@ const STOPWORDS = new Set(
   (
     'de het een en of maar dat die deze dit is zijn was waren wordt worden werd werden in op aan van voor met bij om te als dan ook nog niet wel er hij zij wij je jij u we ze zich naar door uit over onder tussen tot per sinds steeds meer veel vaak ' +
     'blijkt blijken toont tonen laat laten zien volgens onderzoek studies studie cijfers resultaten concludeert concluderen ongeveer rond bijna ruim kwart helft aantal mensen jaar jaren nieuw nieuwe grote kleine heeft hebben gebruikt gebruiken ' +
-    'leveren leverde stijgt daalt procent tien twintig dertig veertig vijftig zestig zeventig tachtig negentig honderd duizend miljoen miljard nederland nederlandse'
+    'leveren leverde stijgt daalt procent tien twintig dertig veertig vijftig zestig zeventig tachtig negentig honderd duizend miljoen miljard nederland nederlandse ' +
+    'moet moeten kan kunnen wil willen gaat gaan doen doet bieden biedt staat staan zag ziet ervaart ervaren ' +
+    'beter slechter ooit minder extra sterk zwak groter groter worden blijven lijkt lijken'
   ).split(' '),
 );
 
