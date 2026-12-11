@@ -281,7 +281,10 @@ function judge(sentence: string): Verdict | null {
     };
   }
 
-  if (!hasCitation && !isQuote && sentence.length >= 110) {
+  // Alleen een lange, onpersoonlijke zin. Een eigen ervaring ("ik", "wij") heeft
+  // geen bron nodig en gaf te veel ruis.
+  const personal = /\b(?:ik|mij|mijn|wij|ons|onze|we)\b/i.test(sentence);
+  if (!hasCitation && !isQuote && !personal && sentence.length >= 150) {
     return {
       kind: 'paraphrase',
       group: 'recommend',
@@ -289,7 +292,7 @@ function judge(sentence: string): Verdict | null {
       reason:
         'Deze lange zin kan informatie uit een bron bevatten. Controleer of de inhoud van jou is. Zo niet, voeg dan een verwijzing toe.',
       hint: 'Bij twijfel: parafraseer in je eigen woorden én noem de bron.',
-      severity: 40,
+      severity: 25,
       hasCitation: false,
     };
   }
