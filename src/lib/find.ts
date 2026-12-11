@@ -36,13 +36,30 @@ export type FoundSource = {
 export type SearchOutcome = { results: FoundSource[]; errors: string[] };
 
 const STOPWORDS = new Set(
-  'de het een en of maar dat die deze dit is zijn was waren wordt worden werd werden in op aan van voor met bij om te als dan ook nog niet wel er hij zij wij je jij u we ze zich naar door uit over onder tussen tot per sinds steeds meer veel vaak'.split(
-    ' ',
-  ),
+  (
+    'de het een en of maar dat die deze dit is zijn was waren wordt worden werd werden in op aan van voor met bij om te als dan ook nog niet wel er hij zij wij je jij u we ze zich naar door uit over onder tussen tot per sinds steeds meer veel vaak ' +
+    'blijkt blijken toont tonen laat laten zien volgens onderzoek studies studie cijfers resultaten concludeert concluderen ongeveer rond bijna ruim kwart helft aantal mensen jaar jaren nieuw nieuwe grote kleine heeft hebben gebruikt gebruiken ' +
+    'leveren leverde stijgt daalt procent tien twintig dertig veertig vijftig zestig zeventig tachtig negentig honderd duizend miljoen miljard nederland nederlandse'
+  ).split(' '),
 );
 
-/** Maakt van een zin een korte zoekterm voor de bron-API's. */
-export function searchQuery(sentence: string): string {
+/** Woorden die alleen een organisatie noemen, niet het onderwerp van de zin. */
+const INSTITUTION_WORDS = new Set([
+  'universiteit',
+  'hogeschool',
+  'faculteit',
+  'instituut',
+  'onderzoeksinstituut',
+  'planbureau',
+  'college',
+]);
+
+/**
+ * Haalt de kernwoorden uit een zin: geen lidwoorden, geen getallen en geen
+ * holle woorden als "onderzoek" of "blijkt". Vier woorden is genoeg; meer
+ * woorden maken de treffers van de API's juist slechter.
+ */
+export function contentWords(sentence: string): string[] {
   const cleaned = sentence
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\([^)]*\)/g, ' ')
@@ -52,10 +69,36 @@ export function searchQuery(sentence: string): string {
 
   const words = cleaned
     .split(/\s+/)
-    .filter((word) => word.length > 2 && !STOPWORDS.has(word.toLowerCase()));
+    .filter((word) => word.length > 2)
+    .filter((word) => !/^\d+$/.test(word))
+    .filter((word) => !STOPWORDS.has(word.toLowerCase()))
+    .filter((word) => !INSTITUTION_WORDS.has(word.toLowerCase()))
+    .filter((word) => !/^[A-Z]{2,5}$/.test(word))
+    .filter((word, index) => index === 0 || !/^[A-Z]/.test(word));
 
-  const unique = [...new Set(words)].slice(0, 9);
-  return unique.length > 0 ? unique.join(' ') : sentence.slice(0, 80).trim();
+  return [...new Set(words)].slice(0, 4);
+}
+
+/** Maakt van een zin een korte zoekterm voor de bron-API's. */
+export function searchQuery(sentence: string): string {
+  const words = contentWords(sentence);
+  return words.length > 0 ? words.join(' ') : sentence.slice(0, 80).trim();
+}
+
+const MIN_STEM = 4;
+
+function stemHits(haystack: string, words: string[]): number {
+  const text = haystack.toLowerCase();
+  return new Set(
+    words.filter((word) => text.includes(word.toLowerCase().slice(0, MIN_STEM))),
+  ).size;
+}
+
+/** Hoeveel van de zoekwoorden staan in de titel (zwaar) en in de bron zelf? */
+function relevanceOf(source: FoundSource, words: string[]): { score: number; titleHits: number } {
+  const titleHits = stemHits(source.title, words);
+  const containerHits = stemHits(`${source.container ?? ''} ${source.publisher ?? ''}`, words);
+  return { score: titleHits * 2 + containerHits, titleHits };
 }
 
 function splitName(display: string): FoundAuthor {
@@ -270,7 +313,7 @@ function fromWikipedia(title: string, url: string): FoundSource {
 async function searchCrossref(query: string, signal?: AbortSignal) {
   const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(
     query,
-  )}&rows=5&select=DOI,title,author,issued,container-title,type,URL,publisher,volume,issue,page`;
+  )}&rows=8&select=DOI,title,author,issued,container-title,type,URL,publisher,volume,issue,page`;
   const data = await getJson(url, signal);
   return (data.message?.items ?? [])
     .map(fromCrossref)
@@ -280,7 +323,7 @@ async function searchCrossref(query: string, signal?: AbortSignal) {
 async function searchOpenAlex(query: string, signal?: AbortSignal) {
   const url = `https://api.openalex.org/works?search=${encodeURIComponent(
     query,
-  )}&per-page=5&select=id,doi,display_name,publication_year,type,authorships,primary_location,biblio`;
+  )}&per-page=8&select=id,doi,display_name,publication_year,type,authorships,primary_location,biblio`;
   const data = await getJson(url, signal);
   return (data.results ?? [])
     .map(fromOpenAlex)
@@ -331,16 +374,32 @@ export async function searchSources(
     }),
   ]);
 
-  // Om en om, zodat elk systeem aan bod komt.
-  const mixed: FoundSource[] = [];
-  const queues = [crossref, openalex, wikipedia];
-  for (let index = 0; index < 5; index += 1) {
-    for (const queue of queues) {
-      if (queue[index]) mixed.push(queue[index]);
-    }
+  const words = query.split(/\s+/).filter(Boolean);
+  const minTitleHits = words.length <= 2 ? 1 : 2;
+  const minScore = words.length <= 2 ? 2 : 3;
+
+  // Alleen treffers die echt over de zoekwoorden gaan. Een los woord in de titel
+  // is te weinig: dan kwam er een artikel uit 1982 bij een zin over het CBS.
+  const ranked = dedupe([...crossref, ...openalex, ...wikipedia])
+    .map((source) => ({ source, ...relevanceOf(source, words) }))
+    .filter((item) => item.score >= minScore && item.titleHits >= minTitleHits)
+    .sort(
+      (a, b) =>
+        b.score - a.score || (Number(b.source.year) || 0) - (Number(a.source.year) || 0),
+    );
+
+  // Hooguit twee treffers per systeem, zodat de lijst gemengd blijft.
+  const picked: FoundSource[] = [];
+  const perProvider = new Map<string, number>();
+  for (const item of ranked) {
+    if (picked.length === 3) break;
+    const used = perProvider.get(item.source.provider) ?? 0;
+    if (used >= 2) continue;
+    perProvider.set(item.source.provider, used + 1);
+    picked.push(item.source);
   }
 
-  return { results: dedupe(mixed).slice(0, 3), errors };
+  return { results: picked, errors };
 }
 
 /* --------------------------- DOI en webadres ---------------------------- */
