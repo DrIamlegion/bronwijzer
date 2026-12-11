@@ -55,6 +55,141 @@ const INSTITUTION_WORDS = new Set([
 ]);
 
 /**
+ * Engelse woorden voor veelvoorkomende vakbegrippen. OpenAlex en Crossref
+ * staan vol Engelse titels; zonder deze woorden mist de zoeker ze.
+ */
+const ENGLISH: Record<string, string> = {
+  jongeren: 'youth',
+  jongere: 'youth',
+  jeugd: 'youth',
+  ouderen: 'elderly',
+  oudere: 'elderly',
+  kinderen: 'children',
+  kind: 'child',
+  studenten: 'students',
+  student: 'student',
+  onderwijs: 'education',
+  opleiding: 'education',
+  scholen: 'schools',
+  school: 'school',
+  leren: 'learning',
+  sociale: 'social',
+  sociaal: 'social',
+  media: 'media',
+  gezondheid: 'health',
+  zorg: 'care',
+  eenzaamheid: 'loneliness',
+  werk: 'work',
+  werkloosheid: 'unemployment',
+  inkomen: 'income',
+  economie: 'economy',
+  economische: 'economic',
+  groei: 'growth',
+  online: 'online',
+  internet: 'internet',
+  digitaal: 'digital',
+  digitale: 'digital',
+  vaardigheden: 'skills',
+  technologie: 'technology',
+  koopt: 'buying',
+  kopen: 'buying',
+  koopgedrag: 'buying',
+  winkelen: 'shopping',
+  aankopen: 'purchases',
+  verkoop: 'sales',
+  markt: 'market',
+  prijs: 'price',
+  prijzen: 'prices',
+  overheid: 'government',
+  gemeenten: 'municipalities',
+  gemeente: 'municipality',
+  beleid: 'policy',
+  politiek: 'politics',
+  verkiezingen: 'elections',
+  klimaat: 'climate',
+  klimaatverandering: 'climate',
+  energie: 'energy',
+  energierekening: 'energy',
+  duurzaam: 'sustainable',
+  duurzame: 'sustainable',
+  milieu: 'environment',
+  vervoer: 'transport',
+  mobiliteit: 'mobility',
+  wonen: 'housing',
+  woning: 'housing',
+  woningmarkt: 'housing',
+  huizen: 'housing',
+  huishoudens: 'households',
+  huur: 'rent',
+  bevolking: 'population',
+  migratie: 'migration',
+  vergrijzing: 'ageing',
+  vrouwen: 'women',
+  vrouw: 'woman',
+  mannen: 'men',
+  sport: 'sport',
+  bewegen: 'exercise',
+  voeding: 'nutrition',
+  voedsel: 'food',
+  alcohol: 'alcohol',
+  roken: 'smoking',
+  slaap: 'sleep',
+  slapen: 'sleep',
+  stress: 'stress',
+  prestatiedruk: 'pressure',
+  mentale: 'mental',
+  psychische: 'mental',
+  depressie: 'depression',
+  communicatie: 'communication',
+  nieuws: 'news',
+  journalistiek: 'journalism',
+  privacy: 'privacy',
+  veiligheid: 'safety',
+  criminaliteit: 'crime',
+  taal: 'language',
+  lezen: 'reading',
+  schrijven: 'writing',
+  laaggeletterden: 'literacy',
+  cultuur: 'culture',
+  kunst: 'art',
+  muziek: 'music',
+  ontwikkeling: 'development',
+  verandering: 'change',
+  veranderd: 'change',
+  effect: 'effect',
+  invloed: 'influence',
+  oorzaak: 'cause',
+  verwachting: 'expectation',
+  toekomst: 'future',
+  trend: 'trend',
+  samenwerking: 'cooperation',
+  netwerk: 'network',
+  familie: 'family',
+  gezin: 'family',
+  relaties: 'relationships',
+  stad: 'city',
+  steden: 'cities',
+  regio: 'region',
+  cursussen: 'courses',
+  scholing: 'training',
+  vrijwilligers: 'volunteers',
+  democratie: 'democracy',
+  vertrouwen: 'trust',
+  geluk: 'wellbeing',
+  welzijn: 'wellbeing',
+};
+
+/** Vertaalt de Nederlandse zoekwoorden naar het Engels. Onbekend blijft weg. */
+export function englishWords(words: string[]): string[] {
+  const out: string[] = [];
+  for (const word of words) {
+    const mapped = ENGLISH[word.toLowerCase()];
+    if (mapped && !out.includes(mapped)) out.push(mapped);
+  }
+  return out.slice(0, 4);
+}
+
+/**
  * Haalt de kernwoorden uit een zin: geen lidwoorden, geen getallen en geen
  * holle woorden als "onderzoek" of "blijkt". Vier woorden is genoeg; meer
  * woorden maken de treffers van de API's juist slechter.
@@ -94,10 +229,18 @@ function stemHits(haystack: string, words: string[]): number {
   ).size;
 }
 
-/** Hoeveel van de zoekwoorden staan in de titel (zwaar) en in de bron zelf? */
-function relevanceOf(source: FoundSource, words: string[]): { score: number; titleHits: number } {
-  const titleHits = stemHits(source.title, words);
-  const containerHits = stemHits(`${source.container ?? ''} ${source.publisher ?? ''}`, words);
+/**
+ * Hoeveel van de zoekwoorden staan in de titel (zwaar) en in de bron zelf?
+ * De beste taalgroep telt: Nederlands of Engels.
+ */
+function relevanceOf(
+  source: FoundSource,
+  groups: string[][],
+): { score: number; titleHits: number } {
+  const best = (haystack: string) =>
+    Math.max(0, ...groups.map((group) => stemHits(haystack, group)));
+  const titleHits = best(source.title);
+  const containerHits = best(`${source.container ?? ''} ${source.publisher ?? ''}`);
   return { score: titleHits * 2 + containerHits, titleHits };
 }
 
@@ -359,29 +502,36 @@ export async function searchSources(
   signal?: AbortSignal,
 ): Promise<SearchOutcome> {
   const errors: string[] = [];
-  const [crossref, openalex, wikipedia] = await Promise.all([
-    searchCrossref(query, signal).catch(() => {
+  const words = query.split(/\s+/).filter(Boolean);
+  const english = englishWords(words);
+  // Alleen een tweede zoekactie als minstens twee woorden vertaald zijn.
+  const translated = english.length >= 2;
+  const terms = translated ? [query, english.join(' ')] : [query];
+
+  const calls = terms.flatMap((term) => [
+    searchCrossref(term, signal).catch(() => {
       errors.push('Crossref reageerde niet.');
       return [] as FoundSource[];
     }),
-    searchOpenAlex(query, signal).catch(() => {
+    searchOpenAlex(term, signal).catch(() => {
       errors.push('OpenAlex reageerde niet.');
       return [] as FoundSource[];
     }),
-    searchWikipedia(query, signal).catch(() => {
+    searchWikipedia(term, signal).catch(() => {
       errors.push('Wikipedia reageerde niet.');
       return [] as FoundSource[];
     }),
   ]);
+  const found = (await Promise.all(calls)).flat();
 
-  const words = query.split(/\s+/).filter(Boolean);
   const minTitleHits = words.length <= 2 ? 1 : 2;
   const minScore = words.length <= 2 ? 2 : 3;
+  const groups = translated ? [words, english] : [words];
 
   // Alleen treffers die echt over de zoekwoorden gaan. Een los woord in de titel
   // is te weinig: dan kwam er een artikel uit 1982 bij een zin over het CBS.
-  const ranked = dedupe([...crossref, ...openalex, ...wikipedia])
-    .map((source) => ({ source, ...relevanceOf(source, words) }))
+  const ranked = dedupe(found)
+    .map((source) => ({ source, ...relevanceOf(source, groups) }))
     .filter((item) => item.score >= minScore && item.titleHits >= minTitleHits)
     .sort(
       (a, b) =>
@@ -399,7 +549,7 @@ export async function searchSources(
     picked.push(item.source);
   }
 
-  return { results: picked, errors };
+  return { results: picked, errors: [...new Set(errors)] };
 }
 
 /* --------------------------- DOI en webadres ---------------------------- */
