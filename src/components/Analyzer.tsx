@@ -22,6 +22,7 @@ type Props = {
   entries: ListEntry[];
   active: boolean;
   onAdd: (data: { runs: Run[]; sortKey: string; origin: string }) => string | null;
+  onText: (text: string) => void;
 };
 
 const KIND_LABEL: Record<string, string> = {
@@ -40,7 +41,7 @@ const GROUP_LABEL: Record<string, string> = {
 
 type CardSource = { mode: 'new' } | { mode: 'entry'; entryId: string; page: string };
 
-export function Analyzer({ entries, active, onAdd }: Props) {
+export function Analyzer({ entries, active, onAdd, onText }: Props) {
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
   const [editing, setEditing] = useState(true);
@@ -62,6 +63,11 @@ export function Analyzer({ entries, active, onAdd }: Props) {
   });
 
   const analysis = useMemo(() => analyse(text), [text]);
+
+  // De literatuurlijst controleert of elke verwijzing ook in de lijst staat.
+  useEffect(() => {
+    onText(text);
+  }, [text, onText]);
   const cite = useMemo(() => sampleCitation(source), [source]);
   const adviceNumbers = useMemo(() => {
     const map = new Map<number, number>();
@@ -182,6 +188,33 @@ export function Analyzer({ entries, active, onAdd }: Props) {
       const existing = current[advice.id];
       if (!existing || existing.mode !== 'entry') return current;
       return { ...current, [advice.id]: { ...existing, page } };
+    });
+  }
+
+  /** De adviezen die bij dezelfde alinea horen als dit advies. */
+  function paragraphAdvices(advice: Advice): Advice[] {
+    const paragraph = analysis.paragraphs.find((item) =>
+      item.sentences.some((sentence) => sentence.id === advice.sentenceId),
+    );
+    if (!paragraph) return [advice];
+    const ids = new Set(paragraph.sentences.map((sentence) => sentence.id));
+    return analysis.advices.filter((item) => ids.has(item.sentenceId));
+  }
+
+  /** Zet de gekozen bron op alle punten in dezelfde alinea. */
+  function applyToParagraph(advice: Advice) {
+    const config = cardSources[advice.id];
+    if (!config || config.mode !== 'entry') return;
+    setCardSources((current) => {
+      const next = { ...current };
+      for (const item of paragraphAdvices(advice)) {
+        next[item.id] = {
+          mode: 'entry',
+          entryId: config.entryId,
+          page: item.id === advice.id ? config.page : '',
+        };
+      }
+      return next;
     });
   }
 
@@ -679,6 +712,18 @@ export function Analyzer({ entries, active, onAdd }: Props) {
                           placeholder="18"
                         />
                       </label>
+                    )}
+                    {picked && paragraphAdvices(advice).length > 1 && (
+                      <div className="card-source-extra">
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--xs"
+                          onClick={() => applyToParagraph(advice)}
+                        >
+                          Gebruik deze bron voor de hele alinea (
+                          {paragraphAdvices(advice).length} punten)
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
