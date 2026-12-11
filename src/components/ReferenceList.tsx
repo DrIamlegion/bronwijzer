@@ -1,18 +1,27 @@
 import { useMemo } from 'react';
-import { referenceListHtml, runsToHtml } from '../lib/apa';
+import { citeFromPlain, parseAuthors, referenceListHtml, runsToHtml } from '../lib/apa';
+import { checkCoverage } from '../lib/coverage';
 import type { ListEntry } from '../lib/types';
 import { CopyButton, RefText } from './CopyButton';
 
 type Props = {
   entries: ListEntry[];
+  text: string;
   onRemove: (id: string) => void;
   onAddDemo: () => void;
   onClear: () => void;
 };
 
+/** Korte naam van een lijstregel, voor de controle. */
+function entryLabel(entry: ListEntry): string {
+  const cite = citeFromPlain(entry.plain);
+  const surname = parseAuthors(cite.author)[0]?.surname || entry.sortKey;
+  return cite.year ? `${surname} (${cite.year})` : surname;
+}
+
 const collator = new Intl.Collator('nl', { sensitivity: 'base' });
 
-export function ReferenceList({ entries, onRemove, onAddDemo, onClear }: Props) {
+export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: Props) {
   const sorted = useMemo(
     () =>
       [...entries].sort(
@@ -23,6 +32,12 @@ export function ReferenceList({ entries, onRemove, onAddDemo, onClear }: Props) 
 
   const fullText = sorted.map((entry) => entry.plain).join('\n');
   const fullHtml = referenceListHtml(sorted);
+
+  const coverage = useMemo(
+    () => (text.trim() ? checkCoverage(text, entries) : null),
+    [text, entries],
+  );
+  const gaps = coverage ? coverage.missingInList.length + coverage.missingInText.length : 0;
 
   return (
     <div className="list-view">
@@ -59,7 +74,7 @@ export function ReferenceList({ entries, onRemove, onAddDemo, onClear }: Props) 
         </div>
         <p className="mini-hint">
           De lijst gaat met cursieve titels en hanging indent naar je klembord. Plak hem in Word of
-          Google Docs en de opmaak blijft staan.
+          Google Docs en de opmaak blijft staan. Je lijst wordt in deze browser bewaard.
         </p>
 
         {sorted.length === 0 ? (
@@ -111,6 +126,74 @@ export function ReferenceList({ entries, onRemove, onAddDemo, onClear }: Props) 
               ))}
             </ol>
           </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <p className="eyebrow">Controle</p>
+            <h2>Past je lijst bij je tekst?</h2>
+          </div>
+          <span className="pill">
+            {!coverage
+              ? 'Nog geen tekst'
+              : gaps === 0
+                ? 'Geen verschillen'
+                : `${gaps} ${gaps === 1 ? 'verschil' : 'verschillen'}`}
+          </span>
+        </div>
+
+        {!coverage ? (
+          <p className="lede">
+            Plak eerst je tekst bij ‘Tekst analyseren’. Dan vergelijkt de app elke verwijzing in je
+            tekst met de regels in je lijst.
+          </p>
+        ) : (
+          <>
+            <p className="lede">
+              De app herkent een verwijzing aan de achternaam en het jaartal. Lees de uitkomst zelf
+              na, want een verwijzing kan ook anders geschreven zijn.
+            </p>
+            <div className="coverage-grid">
+              <div className="coverage-group">
+                <h3>In de tekst, niet in de lijst</h3>
+                {coverage.missingInList.length === 0 ? (
+                  <p className="mini-hint">Elke gevonden verwijzing staat in je lijst.</p>
+                ) : (
+                  <ul className="coverage-list">
+                    {coverage.missingInList.slice(0, 8).map((citation) => (
+                      <li key={`${citation.name}-${citation.year}`}>{citation.label}</li>
+                    ))}
+                  </ul>
+                )}
+                {coverage.missingInList.length > 8 && (
+                  <p className="mini-hint">En nog {coverage.missingInList.length - 8} meer.</p>
+                )}
+              </div>
+              <div className="coverage-group">
+                <h3>In de lijst, niet in de tekst</h3>
+                {entries.length === 0 ? (
+                  <p className="mini-hint">Je lijst is nog leeg.</p>
+                ) : coverage.missingInText.length === 0 ? (
+                  <p className="mini-hint">Elke regel in je lijst wordt in de tekst genoemd.</p>
+                ) : (
+                  <ul className="coverage-list">
+                    {coverage.missingInText.slice(0, 8).map((entry) => (
+                      <li key={entry.id}>{entryLabel(entry)}</li>
+                    ))}
+                  </ul>
+                )}
+                {coverage.missingInText.length > 8 && (
+                  <p className="mini-hint">En nog {coverage.missingInText.length - 8} meer.</p>
+                )}
+              </div>
+            </div>
+            <p className="mini-hint">
+              Deze controle is een hulpmiddel, geen eindcontrole. Een bron die je in de tekst noemt
+              maar vergeet in de lijst, blijft een fout.
+            </p>
+          </>
         )}
       </section>
 
