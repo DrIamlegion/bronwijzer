@@ -31,7 +31,9 @@ function cleanName(value: string): string {
   return name;
 }
 
-function addCitation(list: TextCitation[], name: string, year: string) {
+type CitationDraft = TextCitation & { key: string };
+
+function addCitation(list: CitationDraft[], name: string, year: string) {
   const clean = cleanName(name);
   if (!clean || !YEAR_ONLY.test(year)) return;
   const key = `${fold(clean)}|${fold(year)}`;
@@ -61,7 +63,7 @@ function fromNarrative(text: string, list: TextCitation[]) {
 
 /** Haalt alle verwijzingen uit de tekst die een naam en een jaar hebben. */
 export function textCitations(text: string): TextCitation[] {
-  const list: (TextCitation & { key: string })[] = [];
+  const list: CitationDraft[] = [];
   if (!text.trim()) return list;
   fromParentheses(text, list);
   fromNarrative(text, list);
