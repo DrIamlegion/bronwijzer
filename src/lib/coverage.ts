@@ -9,11 +9,17 @@ import type { ListEntry } from './types';
 
 export type TextCitation = { label: string; name: string; year: string };
 
-const YEAR_ONLY = /^(?:(?:19|20)\d{2}[a-z]?|z\.d\.)$/i;
+/** Een verwijzing die niet in de lijst staat, met de reden als die bekend is. */
+export type MissingCitation = TextCitation & { hint?: string };
+
+const YEAR_ONLY = /^(?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)$/i;
 
 /** Woorden die vaak voor een auteursnaam staan, maar er niet bij horen. */
 const LEAD_IN =
   /^(?:zie\s+ook|zie|vgl\.?|vergelijk|bijvoorbeeld|bijv\.?|zoals|volgens|uit|in|bij|aldus|het\s+rapport\s+van|het\s+onderzoek\s+van|onderzoek\s+van|rapport\s+van|de\s+cijfers\s+van)\s+/i;
+
+/** "et al." hoort niet bij de achternaam. */
+const ET_AL = /\s+(?:et\s+al\.?|e\.\s?a\.)$/i;
 
 export function fold(value: string): string {
   return value
@@ -28,7 +34,7 @@ export function fold(value: string): string {
 function cleanName(value: string): string {
   let name = value.replace(/\s+/g, ' ').replace(/[,;:.]+$/, '').trim();
   while (LEAD_IN.test(name)) name = name.replace(LEAD_IN, '').trim();
-  return name;
+  return name.replace(ET_AL, '').trim();
 }
 
 type CitationDraft = TextCitation & { key: string };
@@ -55,7 +61,7 @@ function fromParentheses(text: string, list: CitationDraft[]) {
 
 function fromNarrative(text: string, list: CitationDraft[]) {
   const pattern =
-    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:\s+[\p{L}’'.-]+){0,5})\s*\(((?:19|20)\d{2}[a-z]?|z\.d\.)/gu;
+    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:\s+[\p{L}’'.-]+){0,5})\s*\(((?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)/gu;
   for (const match of text.matchAll(pattern)) {
     addCitation(list, match[1], match[2]);
   }
@@ -81,20 +87,38 @@ function matchesName(citationName: string, surname: string): boolean {
 function matchesYear(citationYear: string, entryYear: string): boolean {
   const a = /\d{4}/.exec(citationYear)?.[0] ?? '';
   const b = /\d{4}/.exec(entryYear)?.[0] ?? '';
-  if (!a || !b) return true;
-  return a === b;
+  if (a && b) return a === b;
+  // Een jaar in de lijstregel en "z.d." in de tekst is een verschil, niet een treffer.
+  if (!entryYear.trim()) return true;
+  return !a && !b;
 }
 
-function identityOf(entry: ListEntry): { surname: string; year: string } {
+type Identity = {
+  /** Alle achternamen van de regel, niet alleen de eerste. */
+  surnames: string[];
+  year: string;
+};
+
+function identityOf(entry: ListEntry): Identity {
   const cite = citeFromPlain(entry.plain);
-  const surname = parseAuthors(cite.author)[0]?.surname || entry.sortKey;
-  return { surname, year: cite.year };
+  const surnames = parseAuthors(cite.author)
+    .map((author) => author.surname.trim())
+    .filter(Boolean);
+  if (surnames.length === 0 && entry.sortKey) surnames.push(entry.sortKey);
+  return { surnames, year: cite.year };
+}
+
+function sameSource(citation: TextCitation, item: Identity): boolean {
+  return (
+    matchesYear(citation.year, item.year) &&
+    item.surnames.some((surname) => matchesName(citation.name, surname))
+  );
 }
 
 export type Coverage = {
   citations: TextCitation[];
   /** Verwijzingen in de tekst zonder regel in de lijst. */
-  missingInList: TextCitation[];
+  missingInList: MissingCitation[];
   /** Regels in de lijst die nergens in de tekst staan. */
   missingInText: ListEntry[];
 };
@@ -103,22 +127,21 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
   const citations = textCitations(text);
   const identities = entries.map((entry) => ({ entry, ...identityOf(entry) }));
 
-  const missingInList = citations.filter(
-    (citation) =>
-      !identities.some(
-        (item) =>
-          matchesName(citation.name, item.surname) && matchesYear(citation.year, item.year),
-      ),
-  );
+  const missingInList = citations
+    .filter((citation) => !identities.some((item) => sameSource(citation, item)))
+    .map((citation) => {
+      // Staat de naam wel in de lijst, maar met een ander jaar? Zeg dat erbij.
+      const nameMatch = identities.find((item) =>
+        item.surnames.some((surname) => matchesName(citation.name, surname)),
+      );
+      const hint = nameMatch?.year
+        ? `staat in je lijst met ${nameMatch.year}`
+        : undefined;
+      return { ...citation, hint };
+    });
 
   const missingInText = identities
-    .filter(
-      (item) =>
-        !citations.some(
-          (citation) =>
-            matchesName(citation.name, item.surname) && matchesYear(citation.year, item.year),
-        ),
-    )
+    .filter((item) => !citations.some((citation) => sameSource(citation, item)))
     .map((item) => item.entry);
 
   return { citations, missingInList, missingInText };
