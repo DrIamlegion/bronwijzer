@@ -19,9 +19,9 @@ type Case = {
 const CASES: Case[] = [
   {
     text: 'Uit onderzoek van het CBS blijkt dat 78% van de volwassenen in 2024 online koopt.',
-    expect: 'none',
+    expect: 'hit',
     exact: 'volwassenen online koopt',
-    note: 'Geen passende bron in de drie databases; een lege lijst is hier goed.',
+    note: 'Algemene studies over online kopen; niet de CBS-cijfers zelf.',
   },
   {
     text: 'Nederlandse jongeren gebruiken steeds meer social media.',
@@ -43,6 +43,7 @@ const CASES: Case[] = [
   {
     text: 'Gemeenten bieden extra cursussen aan voor laaggeletterden.',
     expect: 'none',
+    note: 'Alleen losse woorden als cursussen en laaggeletterdheid; dat is te weinig.',
   },
   {
     text: 'De woningmarkt in Amsterdam is in tien jaar sterk veranderd.',
@@ -55,6 +56,7 @@ const CASES: Case[] = [
   {
     text: 'Volgens de Wereldgezondheidsorganisatie roken minder mensen dan ooit.',
     expect: 'none',
+    note: 'Het WHO-rapport staat niet in deze databases; losse rookartikelen zijn te zwak.',
   },
   {
     text: 'De overheid moet meer doen aan klimaatverandering.',
