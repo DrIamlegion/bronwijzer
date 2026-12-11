@@ -163,7 +163,10 @@ export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: P
                 ) : (
                   <ul className="coverage-list">
                     {coverage.missingInList.slice(0, 8).map((citation) => (
-                      <li key={`${citation.name}-${citation.year}`}>{citation.label}</li>
+                      <li key={`${citation.name}-${citation.year}`}>
+                        {citation.label}
+                        {citation.hint && <span className="coverage-hint"> — {citation.hint}</span>}
+                      </li>
                     ))}
                   </ul>
                 )}
