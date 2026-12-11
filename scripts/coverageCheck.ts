@@ -1,0 +1,194 @@
+/**
+ * Controle van de lijstcontrole: past de tekst bij de literatuurlijst?
+ *
+ *   npm run check:coverage
+ *
+ * Elke regel noemt de tekst, de lijst en wat de controle moet melden.
+ * left = verwijzingen die niet in de lijst staan, right = lijstregels die
+ * nergens in de tekst staan. Zo blijven valse meldingen zichtbaar.
+ */
+import { checkCoverage } from '../src/lib/coverage';
+import type { ListEntry } from '../src/lib/types';
+
+function entry(plain: string): ListEntry {
+  return { id: plain, runs: [{ text: plain }], plain, sortKey: '', origin: 'controle' };
+}
+
+const TWO = 'Jansen, J., & De Vries, P. (2020). Samenwerken aan beleid.';
+const THREE = 'Jansen, J., De Vries, P., & Bakker, T. (2020). Samenwerken aan beleid.';
+const FOUR =
+  'Jansen, J., De Vries, P., Bakker, T., & Visser, K. (2020). Samenwerken aan beleid.';
+const NO_DATE = 'Jansen, J. (z.d.). Samenwerken aan beleid.';
+const BAKKER = 'Bakker, T. (2021). Samenwerken aan beleid.';
+
+type Case = {
+  name: string;
+  text: string;
+  list: string[];
+  /** Aantal meldingen: in de tekst maar niet in de lijst. */
+  left: number;
+  /** Aantal meldingen: in de lijst maar niet in de tekst. */
+  right: number;
+  /** Tekst die bij de eerste melding links moet staan. */
+  shows?: string;
+};
+
+const CASES: Case[] = [
+  {
+    name: 'twee auteurs, parenthetisch',
+    text: 'Dit blijkt uit onderzoek (Jansen & De Vries, 2020).',
+    list: [TWO],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'twee auteurs, alleen de tweede genoemd',
+    text: 'Volgens De Vries (2020) is dit zo.',
+    list: [TWO],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'drie auteurs met komma en "en"',
+    text: 'Jansen, De Vries en Bakker (2020) schrijven dit.',
+    list: [THREE],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'et al. in de lopende tekst',
+    text: 'Jansen et al. (2020) concluderen dit.',
+    list: [FOUR],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'et al. met paginanummer',
+    text: 'Jansen et al. (2020, p. 12) schrijven dit.',
+    list: [FOUR],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'z.d. in de tekst en in de lijst',
+    text: 'Jansen (z.d.) schrijft dit.',
+    list: [NO_DATE],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'z.d. in een haakje',
+    text: 'Dit blijkt uit onderzoek (Jansen, z.d.).',
+    list: [NO_DATE],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'z.d. in de tekst, jaar in de lijst',
+    text: 'Jansen (z.d.) schrijft dit.',
+    list: [TWO],
+    left: 1,
+    right: 1,
+    shows: '2020',
+  },
+  {
+    name: 'jaar in de tekst, z.d. in de lijst',
+    text: 'Jansen (2021) schrijft dit.',
+    list: [NO_DATE],
+    left: 1,
+    right: 1,
+    shows: 'z.d.',
+  },
+  {
+    name: 'verkeerd jaartal, parenthetisch',
+    text: 'Dit blijkt uit onderzoek (Jansen & De Vries, 2019).',
+    list: [TWO],
+    left: 1,
+    right: 1,
+    shows: 'staat in je lijst met 2020',
+  },
+  {
+    name: 'verkeerd jaartal, in de lopende tekst',
+    text: 'Jansen en De Vries (2019) schrijven dit.',
+    list: [TWO],
+    left: 1,
+    right: 1,
+    shows: '2019',
+  },
+  {
+    name: 'twee bronnen in één haakje',
+    text: 'Dit blijkt uit onderzoek (Jansen & De Vries, 2020; Bakker, 2021).',
+    list: [TWO, BAKKER],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'inleiding voor de naam',
+    text: 'Volgens het rapport van Jansen en De Vries (2020) is dit zo.',
+    list: [TWO],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'regel in de lijst staat niet in de tekst',
+    text: 'Dit blijkt uit onderzoek (Jansen & De Vries, 2020).',
+    list: [TWO, BAKKER],
+    left: 0,
+    right: 1,
+  },
+  {
+    name: 'bijna dezelfde achternaam telt niet',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020).',
+    list: ['Jansenius, P. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+  },
+  {
+    name: 'jaartal met letter',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020a).',
+    list: ['Jansen, J. (2020a). Samenwerken aan beleid.'],
+    left: 0,
+    right: 0,
+  },
+];
+
+let problems = 0;
+
+function problem(message: string) {
+  problems += 1;
+  console.log(`  FOUT: ${message}`);
+}
+
+console.log('Controle van de lijstcontrole.\n');
+
+for (const item of CASES) {
+  const result = checkCoverage(
+    item.text,
+    item.list.map((plain) => entry(plain)),
+  );
+  const left = result.missingInList.length;
+  const right = result.missingInText.length;
+  const ok = left === item.left && right === item.right;
+  const same = item.shows
+    ? result.missingInList.some((citation) =>
+        `${citation.label} ${citation.hint ?? ''}`.includes(item.shows ?? ''),
+      )
+    : true;
+
+  console.log(`${ok && same ? 'goed' : 'FOUT'}: ${item.name}`);
+  console.log(`  “${item.text}”`);
+  console.log(
+    `  ${left} links, ${right} rechts (verwacht ${item.left} en ${item.right})`,
+  );
+  if (left > 0) {
+    for (const citation of result.missingInList) {
+      console.log(`    - ${citation.label}${citation.hint ? ` (${citation.hint})` : ''}`);
+    }
+  }
+
+  if (!ok) problem(`${item.name}: ${left}/${right}, verwacht ${item.left}/${item.right}`);
+  if (!same) problem(`${item.name}: melding zonder “${item.shows}”`);
+}
+
+console.log(problems === 0 ? '\nAlles goed.' : `\n${problems} probleem(en) gevonden.`);
+process.exitCode = problems === 0 ? 0 : 1;
