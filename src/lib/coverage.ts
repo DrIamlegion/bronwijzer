@@ -41,7 +41,7 @@ function addCitation(list: CitationDraft[], name: string, year: string) {
   list.push({ label: `${clean} (${year})`, name: clean, year, key });
 }
 
-function fromParentheses(text: string, list: TextCitation[]) {
+function fromParentheses(text: string, list: CitationDraft[]) {
   const pattern = /\(([^()]{2,240})\)/g;
   for (const match of text.matchAll(pattern)) {
     for (const part of match[1].split(';')) {
@@ -53,7 +53,7 @@ function fromParentheses(text: string, list: TextCitation[]) {
   }
 }
 
-function fromNarrative(text: string, list: TextCitation[]) {
+function fromNarrative(text: string, list: CitationDraft[]) {
   const pattern =
     /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:\s+[\p{L}’'.-]+){0,5})\s*\(((?:19|20)\d{2}[a-z]?|z\.d\.)/gu;
   for (const match of text.matchAll(pattern)) {
