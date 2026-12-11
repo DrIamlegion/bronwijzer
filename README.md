@@ -15,8 +15,12 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   direct als APA-voorbeeld; de bron komt in je literatuurlijst.
 - **Snelle voorbeelden** — veertien brontypes met invulhulp, plus een veld voor een DOI of webadres
   dat titel, auteur en jaar ophaalt.
+- **Controle** — de app vergelijkt de verwijzingen in je tekst met je literatuurlijst. Je ziet wat
+  ontbreekt en wat nergens wordt genoemd.
+- **Uitleg** — een korte pagina over de kleuren, citaat en parafrase, je gegevens en het melden van
+  een fout.
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
-  naar Word of Google Docs, inclusief opmaak.
+  naar Word of Google Docs, inclusief opmaak. De lijst blijft bewaard in je browser.
 - **AI (optioneel)** — de slimme analyse werkt altijd, zonder sleutel. Met een eigen Google Gemini-
   of OpenRouter-sleutel kun je extra verbeterpunten vragen. De sleutel blijft in de browser.
 
@@ -69,10 +73,23 @@ src/
     sources.ts            de veertien brontypes
     analyze.ts            zinsplitsing en adviesregels
     find.ts               OpenAlex, Crossref, Wikipedia en DOI-opzoek
+    coverage.ts           controle tussen tekst en literatuurlijst
     ai.ts                 slimme analyse en de optionele AI-call
     readFile.ts           .txt, .md, .docx en .pdf uitlezen
   styles.css              het volledige ontwerp
+scripts/
+  searchCheck.ts          controle van de zoekterm en de treffers
 ```
+
+## Controle van de zoeklogica
+
+```bash
+npm run check:search              # zoekterm en echte treffers
+npm run check:search -- --offline # alleen de zoekterm, zonder internet
+```
+
+De controle gebruikt vaste zinnen met een verwachting: wel of geen treffer. Draai hem na elke
+wijziging in `src/lib/find.ts`.
 
 ## Let op
 
