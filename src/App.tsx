@@ -6,11 +6,13 @@ import { SourceExplorer } from './components/SourceExplorer';
 import { ReferenceList } from './components/ReferenceList';
 import { demoEntries } from './lib/demo';
 import { Checklist } from './components/Checklist';
+import { Guide } from './components/Guide';
 
 const TABS = [
   { id: 'analyse', title: 'Tekst analyseren', sub: 'Plak of upload je document' },
   { id: 'voorbeelden', title: 'Snelle voorbeelden', sub: 'Kies een brontype en vul in' },
   { id: 'lijst', title: 'Literatuurlijst', sub: 'Eén overzicht van je hele lijst' },
+  { id: 'uitleg', title: 'Uitleg', sub: 'Hoe de app werkt' },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -22,9 +24,37 @@ function newId(): string {
   return `id-${Math.random().toString(36).slice(2)}`;
 }
 
+/** De lijst blijft bewaard in deze browser, zodat hij niet verdwijnt bij herladen. */
+const STORAGE_KEY = 'bronwijzer-lijst-v1';
+
+function isEntry(value: unknown): value is ListEntry {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as Partial<ListEntry>;
+  return (
+    typeof entry.id === 'string' &&
+    typeof entry.plain === 'string' &&
+    typeof entry.sortKey === 'string' &&
+    typeof entry.origin === 'string' &&
+    Array.isArray(entry.runs) &&
+    entry.runs.every((run) => typeof run?.text === 'string')
+  );
+}
+
+function loadEntries(): ListEntry[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isEntry) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
   const [tab, setTab] = useState<TabId>('analyse');
-  const [entries, setEntries] = useState<ListEntry[]>([]);
+  const [entries, setEntries] = useState<ListEntry[]>(loadEntries);
+  const [docText, setDocText] = useState('');
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -34,6 +64,14 @@ export default function App() {
     },
     [],
   );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch {
+      // Opslag kan geblokkeerd zijn; de lijst werkt dan gewoon in het geheugen.
+    }
+  }, [entries]);
 
   function notify(text: string, list = false) {
     setToast({ text, list });
@@ -126,7 +164,12 @@ export default function App() {
         </nav>
 
         <div className="tab-panel" hidden={tab !== 'analyse'}>
-          <Analyzer entries={entries} active={tab === 'analyse'} onAdd={addEntry} />
+          <Analyzer
+            entries={entries}
+            active={tab === 'analyse'}
+            onAdd={addEntry}
+            onText={setDocText}
+          />
         </div>
         <div className="tab-panel" hidden={tab !== 'voorbeelden'}>
           <SourceExplorer onAdd={addEntry} />
@@ -134,10 +177,14 @@ export default function App() {
         <div className="tab-panel" hidden={tab !== 'lijst'}>
           <ReferenceList
             entries={entries}
+            text={docText}
             onRemove={removeEntry}
             onAddDemo={addDemo}
             onClear={clearList}
           />
+        </div>
+        <div className="tab-panel" hidden={tab !== 'uitleg'}>
+          <Guide />
         </div>
 
         <Checklist />
@@ -148,6 +195,20 @@ export default function App() {
             van je opleiding.
           </p>
           <p>Read-only: je document wordt nooit aangepast.</p>
+          <p>
+            <button type="button" className="footer-link" onClick={() => setTab('uitleg')}>
+              Uitleg en privacy
+            </button>
+            {' · '}
+            <a
+              className="footer-link"
+              href="https://github.com/DrIamlegion/bronwijzer/issues"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Meld een fout
+            </a>
+          </p>
         </footer>
       </main>
 
