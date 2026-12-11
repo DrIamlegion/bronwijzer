@@ -15,10 +15,21 @@ const KIND_LABEL: Record<string, string> = {
   web: 'Webpagina',
 };
 
+/** Waar de gebruiker zelf verder kan zoeken als de databases niets geven. */
+function webLinks(term: string) {
+  const query = encodeURIComponent(term);
+  return [
+    { label: 'Google Scholar', href: `https://scholar.google.com/scholar?q=${query}` },
+    { label: 'CBS', href: `https://www.google.com/search?q=site%3Acbs.nl+${query}` },
+    { label: 'Wikipedia', href: `https://nl.wikipedia.org/w/index.php?search=${query}` },
+  ];
+}
+
 /** Zoekt echte bronnen in OpenAlex, Crossref en Wikipedia. */
 export function SourceFinder({ sentence, onUse }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(() => searchQuery(sentence));
+  const [searched, setSearched] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [results, setResults] = useState<FoundSource[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
@@ -43,6 +54,7 @@ export function SourceFinder({ sentence, onUse }: Props) {
     const next = new AbortController();
     controller.current = next;
     setStatus('loading');
+    setSearched(term);
     setError('');
     setResults([]);
     setErrors([]);
@@ -107,7 +119,9 @@ export function SourceFinder({ sentence, onUse }: Props) {
               {status === 'loading' ? 'Bezig…' : 'Zoek'}
             </button>
           </form>
-          <p className="finder-note">OpenAlex · Crossref · Wikipedia — gratis, zonder sleutel.</p>
+          <p className="finder-note">
+            OpenAlex · Crossref · Wikipedia, ook in het Engels — gratis, zonder sleutel.
+          </p>
 
           {error && <p className="alert">{error}</p>}
 
@@ -149,9 +163,31 @@ export function SourceFinder({ sentence, onUse }: Props) {
           )}
 
           {status === 'done' && results.length === 0 && !error && (
-            <p className="mini-hint">
-              Geen bruikbare bron gevonden. Pas de zoekterm aan of zoek op een paar kernwoorden.
-            </p>
+            <div className="finder-empty">
+              <p className="mini-hint">
+                Geen bruikbare bron gevonden voor “{searched}”. Veel cijfers van het CBS, nieuws en
+                losse rapporten staan niet in deze drie databases.
+              </p>
+              <p className="finder-empty-label">Zoek verder op:</p>
+              <div className="finder-links">
+                {webLinks(searched).map((link) => (
+                  <a
+                    className="finder-web"
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    {link.label}
+                    <span aria-hidden="true"> ↗</span>
+                  </a>
+                ))}
+              </div>
+              <p className="mini-hint">
+                Tip: gebruik twee of drie kernwoorden, zonder jaartal en zonder naam van een
+                instelling.
+              </p>
+            </div>
           )}
 
           {errors.length > 0 && (
