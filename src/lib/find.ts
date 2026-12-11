@@ -526,15 +526,27 @@ export async function searchSources(
   ]);
   const found = (await Promise.all(calls)).flat();
 
-  const minTitleHits = words.length <= 2 ? 1 : 2;
-  const minScore = words.length <= 2 ? 2 : 3;
-  const groups = translated ? [words, english] : [words];
-
-  // Alleen treffers die echt over de zoekwoorden gaan. Een los woord in de titel
+  // Een treffer moet echt over de zoekwoorden gaan. Een los woord in de titel
   // is te weinig: dan kwam er een artikel uit 1982 bij een zin over het CBS.
+  const dutchHits = words.length <= 1 ? 1 : 2;
+  const englishHits = Math.min(3, english.length);
+
   const ranked = dedupe(found)
-    .map((source) => ({ source, ...relevanceOf(source, groups) }))
-    .filter((item) => item.score >= minScore && item.titleHits >= minTitleHits)
+    .map((source) => {
+      const dutch = relevanceOf(source, [words]);
+      const englishScore = translated ? relevanceOf(source, [english]) : null;
+      const dutchOk = dutch.titleHits >= dutchHits;
+      const englishOk = englishScore !== null && englishScore.titleHits >= englishHits;
+      if (!dutchOk && !englishOk) return null;
+      const best =
+        englishScore !== null && englishOk && (!dutchOk || englishScore.score > dutch.score)
+          ? englishScore
+          : dutch;
+      return { source, score: best.score, titleHits: best.titleHits };
+    })
+    .filter(
+      (item): item is { source: FoundSource; score: number; titleHits: number } => item !== null,
+    )
     .sort(
       (a, b) =>
         b.score - a.score || (Number(b.source.year) || 0) - (Number(a.source.year) || 0),
