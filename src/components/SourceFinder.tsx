@@ -194,6 +194,15 @@ export function SourceFinder({ sentence, onUse }: Props) {
             <p className="mini-hint">Niet alle diensten antwoordden: {errors.join(' ')}</p>
           )}
 
+          {results.length > 0 && /\d+\s?(?:%|procent)|\d+(?:[,.]\d+)?\s?(?:miljoen|miljard)/i.test(
+            sentence,
+          ) && (
+            <p className="mini-hint">
+              Let op: je zin noemt een cijfer. Deze bronnen gaan vaak over het onderwerp, maar niet
+              over dat cijfer. Controleer of de bron het cijfer echt noemt.
+            </p>
+          )}
+
           <p className="mini-hint">
             Dit zijn echte bronnen uit openbare databases. Controleer zelf of de bron bij je zin past.
           </p>
