@@ -42,6 +42,16 @@ const NOT_A_NAME =
 /** Afkortingen als SPSS, AI en CBS zijn vaak geen bron met een jaar. */
 const ABBREVIATION = /^[^a-z]+$/;
 
+/** Een kop als "Literatuurlijst" stopt de tekst: de lijst zelf is geen lopende tekst. */
+const REFERENCE_HEADING =
+  /^\s*(?:\d+\.?\s*)?(literatuurlijst|bibliografie|referenties|bronnen|bronnenlijst)\s*:?\s*$/i;
+
+function bodyOf(text: string): string {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => REFERENCE_HEADING.test(line));
+  return start === -1 ? text : lines.slice(0, start).join('\n');
+}
+
 export function fold(value: string): string {
   return value
     .normalize('NFD')
@@ -128,9 +138,10 @@ type Drafts = { citations: CitationDraft[]; yearless: YearlessCitation[] };
 function collect(text: string): Drafts {
   const list: CitationDraft[] = [];
   const yearless: YearlessCitation[] = [];
-  if (text.trim()) {
-    fromParentheses(text, list, yearless);
-    fromNarrative(text, list);
+  const body = bodyOf(text);
+  if (body.trim()) {
+    fromParentheses(body, list, yearless);
+    fromNarrative(body, list);
   }
   return { citations: list, yearless };
 }
