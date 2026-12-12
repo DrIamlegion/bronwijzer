@@ -68,9 +68,12 @@ function fromParentheses(text: string, list: CitationDraft[]) {
 
 function fromNarrative(text: string, list: CitationDraft[]) {
   const pattern =
-    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:\s+[\p{L}’'.-]+){0,5})\s*\(((?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)/gu;
+    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:\s+[\p{L}’'.-]+){0,5})\s*\(((?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)(?:,\s*(?:(?:19|20)\d{2}[a-z]?))*)/gu;
   for (const match of text.matchAll(pattern)) {
-    addCitation(list, match[1], match[2]);
+    // "Jansen (2020a, 2020b)" noemt twee werken van dezelfde auteur.
+    for (const year of match[2].split(',').map((piece) => piece.trim())) {
+      addCitation(list, match[1], year);
+    }
   }
 }
 
