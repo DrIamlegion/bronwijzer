@@ -111,11 +111,16 @@ function identityOf(entry: ListEntry): Identity {
   return { surnames, year: cite.year };
 }
 
+/** Hoeveel achternamen van de regel de tekst noemt. */
+function namedCount(citationName: string, surnames: string[]): number {
+  return surnames.filter((surname) => matchesName(citationName, surname)).length;
+}
+
 function sameSource(citation: TextCitation, item: Identity): boolean {
-  return (
-    matchesYear(citation.year, item.year) &&
-    item.surnames.some((surname) => matchesName(citation.name, surname))
-  );
+  if (!matchesYear(citation.year, item.year)) return false;
+  // Bij twee auteurs horen beide namen in de tekst te staan.
+  if (item.surnames.length === 2) return namedCount(citation.name, item.surnames) === 2;
+  return namedCount(citation.name, item.surnames) > 0;
 }
 
 export type Coverage = {
@@ -147,7 +152,7 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
       (item) =>
         item.surnames.length === 2 &&
         matchesYear(citation.year, item.year) &&
-        item.surnames.filter((surname) => matchesName(citation.name, surname)).length === 1,
+        namedCount(citation.name, item.surnames) === 1,
     );
     if (half) {
       used.add(half.entry.id);
