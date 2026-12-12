@@ -257,8 +257,8 @@ export function ReferenceList({
                   <p className="mini-hint">Elke regel in je lijst wordt in de tekst genoemd.</p>
                 ) : (
                   <ul className="coverage-list">
-                    {coverage.missingInText.map((entry) => (
-                      <li key={entry.id}>{entryLabel(entry)}</li>
+                    {[...new Set(coverage.missingInText.map(entryLabel))].map((label) => (
+                      <li key={label}>{label}</li>
                     ))}
                   </ul>
                 )}
