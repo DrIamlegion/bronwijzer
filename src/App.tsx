@@ -71,6 +71,7 @@ export default function App() {
   );
   const [entries, setEntries] = useState<ListEntry[]>(loadEntries);
   const [docText, setDocText] = useState('');
+  const [docName, setDocName] = useState('');
   const [focus, setFocus] = useState<{ index: number; key: number } | null>(null);
   const [prefill, setPrefill] = useState<{ author: string; year: string; key: number } | null>(
     null,
@@ -260,6 +261,7 @@ export default function App() {
             focus={focus}
             onAdd={addEntry}
             onText={setDocText}
+            onFileName={setDocName}
           />
         </div>
         <div
@@ -283,6 +285,7 @@ export default function App() {
           <ReferenceList
             entries={entries}
             text={docText}
+            fileName={docName}
             onRemove={removeEntry}
             onAddDemo={addDemo}
             onClear={clearList}

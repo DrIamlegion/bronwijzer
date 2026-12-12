@@ -5,12 +5,14 @@ import { buildDocx, downloadBlob } from '../lib/docx';
 import { checkEntry } from '../lib/entryCheck';
 import type { ListEntry } from '../lib/types';
 import { CopyButton, RefText } from './CopyButton';
+import { ControlSummary } from './ControlSummary';
 import { ImportSource } from './ImportSource';
 import { Info } from './Info';
 
 type Props = {
   entries: ListEntry[];
   text: string;
+  fileName: string;
   onRemove: (id: string) => void;
   onAddDemo: () => void;
   onClear: () => void;
@@ -44,6 +46,7 @@ const collator = new Intl.Collator('nl', { sensitivity: 'base' });
 export function ReferenceList({
   entries,
   text,
+  fileName,
   onRemove,
   onAddDemo,
   onClear,
@@ -95,6 +98,8 @@ export function ReferenceList({
 
   return (
     <div className="list-view">
+      <ControlSummary text={text} entries={entries} fileName={fileName} />
+
       <section className="panel">
         <div className="panel-head">
           <div>

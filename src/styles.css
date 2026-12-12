@@ -3565,6 +3565,140 @@ html.is-reading .apa-rule-example {
   line-height: 1.7;
 }
 
+/* ---------------------- Bron-PDF's en paginanummer ---------------------- */
+
+.panel--pdfs {
+  margin-top: 14px;
+}
+
+.pdf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 9px;
+}
+
+.pdf-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink-soft);
+  font-size: 11.8px;
+  line-height: 1.55;
+}
+
+.pdf-note strong {
+  color: var(--accent-strong);
+}
+
+.pdf-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pdf-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font-size: 12px;
+}
+
+.pdf-file {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-pages {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.pdf-hit {
+  margin: 0 0 11px;
+  padding: 10px 11px;
+  border: 1px solid #bcd8ca;
+  border-radius: 10px;
+  background: #f1faf5;
+  color: var(--ink-soft);
+  font-size: 12.3px;
+  line-height: 1.55;
+}
+
+.pdf-hit p {
+  margin: 0 0 6px;
+}
+
+.pdf-hit strong {
+  color: var(--ink);
+}
+
+.pdf-hit .btn {
+  text-align: left;
+  white-space: normal;
+}
+
+.pdf-hit-done {
+  margin: 0 !important;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* ------------------------ Controle-samenvatting ------------------------- */
+
+.panel--summary .lede {
+  max-width: 70ch;
+}
+
+.summary-box {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.summary-option {
+  margin-left: 0;
+  color: var(--ink-soft);
+}
+
+.summary-preview {
+  max-height: 340px;
+  margin: 9px 0 10px;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Minimaal 44 px tikruimte op een telefoon. */
 @media (max-width: 640px) {
   .btn,

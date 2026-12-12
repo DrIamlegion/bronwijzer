@@ -51,6 +51,14 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   ruimte tussen de regels en duidelijkere voorbeeldblokken. De keuze blijft in je browser bewaard.
 - **Word-bestand** — download de literatuurlijst als .docx met de kop ‘Literatuurlijst’, Times New
   Roman 12 pt, regelafstand 1,5, een hanging indent van 1,27 cm en echte cursieve titels.
+- **Paginanummer uit je PDF** — voeg een of meer bron-PDF's toe. De app bewaart de tekst per
+  pagina alleen in het browsergeheugen. Staat je citaat of frase in de PDF, dan toont de
+  advieskaart ‘Gevonden in … op pagina 14’ en zet je met één klik ‘p. 14’ in de verwijzing. Ook
+  regelafbrekingen en extra spaties maken niet uit.
+- **Controle-samenvatting delen** — in het tabblad Literatuurlijst maak je een rapport met datum,
+  woorden en zinnen, het aantal open aandachtspunten per type en de status van elke bron. Je kunt
+  de bestandsnaam verbergen. Het rapport bevat geen zin of citaat uit je verslag. Kopieer het of
+  download het als tekstbestand.
 - **Offline op je telefoon** — installeer BronWijzer als app. De app, de stijlen en de APA-regels
   blijven werken zonder internet. Een klein bandje meldt dat je offline bent; alleen bronnen
   zoeken op internet staat dan stil. Je tekst en lijst blijven op je eigen toestel.
@@ -103,6 +111,8 @@ De herschrijfregel in `vercel.json` zorgt dat elke link naar `index.html` gaat.
 - De schrijfhulp gebruikt geen AI-dienst en heeft geen sleutel nodig. Er gaat geen tekst weg.
   De knop ‘Kopieer prompt voor je eigen AI-chat’ zet alleen tekst op je klembord.
 - Een geüploade `.docx` of `.pdf` wordt alleen in de browser uitgelezen.
+- Een PDF die je voor het paginanummer toevoegt, blijft in het geheugen van de browser. De app
+  slaat hem niet op en stuurt hem niet weg. Sluit je de pagina, dan is hij weg.
 
 ## Projectstructuur
 
@@ -115,6 +125,8 @@ src/
     sources.ts            de veertien brontypes
     analyze.ts            zinsplitsing en adviesregels
     apaRules.ts           APA-regel en voorbeelden per melding
+    pdfSearch.ts          lokaal zoeken in de pagina-index van bron-PDF's
+    summary.ts            controle-samenvatting zonder de tekst van het verslag
     find.ts               OpenAlex, Crossref, Wikipedia en DOI-opzoek
     coverage.ts           controle tussen tekst en literatuurlijst
     ai.ts                 lokale schrijfhulp: inzichten, zinsstarters en de prompt

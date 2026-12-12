@@ -12,7 +12,9 @@ import type { SampleSource } from '../lib/apa';
 import { analyse, groupOf, SAMPLE_TEXT } from '../lib/analyze';
 import type { Advice } from '../lib/analyze';
 import { apaRule } from '../lib/apaRules';
-import { readDocument, ACCEPTED_TYPES } from '../lib/readFile';
+import { readDocument, readPdfPages, ACCEPTED_TYPES } from '../lib/readFile';
+import { findInPdfs, indexPdf } from '../lib/pdfSearch';
+import type { PdfHit, SourcePdf } from '../lib/pdfSearch';
 import { buildFoundReference, linkInText } from '../lib/find';
 import type { FoundSource } from '../lib/find';
 import { AutoSource } from './AutoSource';
@@ -30,6 +32,8 @@ type Props = {
   focus: { index: number; key: number } | null;
   onAdd: (data: { runs: Run[]; sortKey: string; origin: string }) => string | null;
   onText: (text: string) => void;
+  /** Naam van het geüploade verslag, voor de deelbare samenvatting. */
+  onFileName: (name: string) => void;
 };
 
 const KIND_LABEL: Record<string, string> = {
@@ -48,9 +52,11 @@ const GROUP_LABEL: Record<string, string> = {
 
 type CardSource = { mode: 'new' } | { mode: 'entry'; entryId: string; page: string };
 
-export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
+export function Analyzer({ entries, active, focus, onAdd, onText, onFileName }: Props) {
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
+  /** Tekst per pagina van een geüpload verslag-PDF. Blijft alleen in het geheugen. */
+  const [docPages, setDocPages] = useState<string[] | null>(null);
   const [editing, setEditing] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -61,7 +67,12 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
   const [focusMode, setFocusMode] = useState<boolean | null>(null);
   const [handled, setHandled] = useState<Record<number, boolean>>({});
   const [cardSources, setCardSources] = useState<Record<string, CardSource>>({});
+  const [pdfs, setPdfs] = useState<SourcePdf[]>([]);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState('');
+  const [pdfApplied, setPdfApplied] = useState<Record<string, number>>({});
   const fileInput = useRef<HTMLInputElement>(null);
+  const pdfInput = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const splitRef = useRef<HTMLDivElement>(null);
   const leftRef = useRef<HTMLDivElement>(null);
@@ -79,6 +90,26 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
   useEffect(() => {
     onText(text);
   }, [text, onText]);
+
+  useEffect(() => {
+    onFileName(fileName);
+  }, [fileName, onFileName]);
+
+  // Zoek per punt in de bron-PDF's. Dit gebeurt lokaal en alleen in het geheugen.
+  const pdfHits = useMemo(() => {
+    const map = new Map<string, PdfHit>();
+    if (pdfs.length === 0) return map;
+    const sentences = analysis.paragraphs.flatMap((paragraph) => paragraph.sentences);
+    for (const advice of analysis.advices) {
+      const sentence = sentences.find((item) => item.id === advice.sentenceId);
+      if (!sentence) continue;
+      // Staat er al een paginanummer in de zin? Dan is er niets voor te stellen.
+      if (/\bp{1,2}\.\s*[\d–-]/i.test(sentence.text)) continue;
+      const hit = findInPdfs(pdfs, sentence.text);
+      if (hit) map.set(advice.id, hit);
+    }
+    return map;
+  }, [pdfs, analysis]);
 
   // Na een klik op “Bekijk in tekst”: zet de cursor op de verwijzing.
   useEffect(() => {
@@ -181,11 +212,46 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
     });
   }
 
+  async function addPdfs(files: File[]) {
+    const list = files.filter((file) => /\.pdf$/i.test(file.name));
+    if (list.length === 0) {
+      setPdfError('Kies een PDF-bestand.');
+      return;
+    }
+    setPdfBusy(true);
+    setPdfError('');
+    try {
+      const added: SourcePdf[] = [];
+      for (const [index, file] of list.entries()) {
+        const pages = await readPdfPages(file);
+        if (!pages.some((page) => page.trim())) {
+          setPdfError(`${file.name} bevat geen leesbare tekst. Is het een scan?`);
+          continue;
+        }
+        added.push(indexPdf(`pdf-${Date.now()}-${index}`, file.name, pages));
+      }
+      if (added.length > 0) setPdfs((current) => [...current, ...added]);
+    } catch {
+      setPdfError('Het PDF-bestand kon niet worden gelezen.');
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
   async function handleFile(file: File) {
     setBusy(true);
     setError('');
     try {
-      const content = await readDocument(file);
+      let content: string;
+      if (file.name.toLowerCase().endsWith('.pdf')) {
+        // Bewaar ook de pagina-index van het verslag, niet alleen de platte tekst.
+        const pages = await readPdfPages(file);
+        setDocPages(pages);
+        content = pages.filter(Boolean).join('\n\n');
+      } else {
+        setDocPages(null);
+        content = await readDocument(file);
+      }
       if (!content.trim()) {
         setError(
           'Dit bestand bevat geen leesbare tekst. Is het een scan? Kopieer de tekst en plak die hier.',
@@ -255,6 +321,14 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
       if (!existing || existing.mode !== 'entry') return current;
       return { ...current, [advice.id]: { ...existing, page } };
     });
+  }
+
+  /** Zet het gevonden paginanummer in de verwijzing van deze kaart. */
+  function applyPdfPage(advice: Advice, page: number) {
+    const config = cardSource(advice);
+    if (config.mode === 'entry') setCardPage(advice, String(page));
+    else setSource((current) => ({ ...current, page: String(page) }));
+    setPdfApplied((current) => ({ ...current, [advice.id]: page }));
   }
 
   /** De adviezen die bij dezelfde alinea horen als dit advies. */
@@ -350,6 +424,7 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                 <span className="doc-compact-meta">
                   {analysis.stats.words} woorden · {analysis.stats.sentences} zinnen ·{' '}
                   {analysis.stats.flagged} aandachtspunten
+                  {docPages ? ` · pagina-index: ${docPages.length} pagina's` : ''}
                 </span>
               </span>
               <button
@@ -400,6 +475,7 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                   onClick={() => {
                     setText(SAMPLE_TEXT);
                     setFileName('');
+                    setDocPages(null);
                     setError('');
                     setEditing(false);
                   }}
@@ -422,6 +498,7 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                     onClick={() => {
                       setText('');
                       setFileName('');
+                      setDocPages(null);
                       setActiveId(null);
                       setError('');
                     }}
@@ -452,6 +529,7 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                   onChange={(event) => {
                     setText(event.target.value);
                     setFileName('');
+                    setDocPages(null);
                   }}
                   onPaste={(event) => {
                     const pasted = event.clipboardData?.getData('text') ?? '';
@@ -543,6 +621,76 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                 </label>
               </div>
             </>
+          )}
+        </section>
+
+        <section className="panel panel--pdfs">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">Paginanummer</p>
+              <h2>Bron-PDF&apos;s</h2>
+            </div>
+            <span className="pill pill--soft">Alleen in je browser</span>
+          </div>
+          <p className="lede">
+            Voeg de PDF van je bron toe. De app zoekt lokaal naar je citaat of frase en stelt het
+            paginanummer voor.
+          </p>
+          <div className="pdf-toolbar">
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => pdfInput.current?.click()}
+              disabled={pdfBusy}
+            >
+              {pdfBusy ? 'Bezig met lezen…' : 'Bron-PDF toevoegen'}
+            </button>
+            <input
+              ref={pdfInput}
+              type="file"
+              accept=".pdf,application/pdf"
+              multiple
+              hidden
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                if (files.length > 0) void addPdfs(files);
+                event.target.value = '';
+              }}
+            />
+          </div>
+          <p className="pdf-note">
+            <strong>Blijft alleen in jouw browsergeheugen.</strong> De app slaat het bestand niet op
+            en stuurt het niet weg.
+          </p>
+          {pdfError && <p className="alert">{pdfError}</p>}
+          {pdfs.length > 0 && (
+            <ul className="pdf-list">
+              {pdfs.map((pdf) => (
+                <li key={pdf.id}>
+                  <span className="pdf-file">{pdf.name}</span>
+                  <span className="pdf-pages">
+                    {pdf.pages.length} {pdf.pages.length === 1 ? 'pagina' : "pagina's"}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`${pdf.name} verwijderen`}
+                    title="Verwijderen"
+                    onClick={() => setPdfs((current) => current.filter((item) => item.id !== pdf.id))}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 6l12 12M18 6L6 18"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
@@ -799,6 +947,7 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
             const current = citeFor(advice);
             const ruleSource = ruleContext(advice);
             const rule = apaRule(advice.kind, ruleSource);
+            const pdfHit = pdfHits.get(advice.id);
             const referenceRuns = pickedEntry ? pickedEntry.runs : current.reference;
             const referenceText = pickedEntry ? pickedEntry.plain : plainText(current.reference);
 
@@ -822,6 +971,26 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                 </div>
 
                 <p className="advice-sentence">“{sentenceText}”</p>
+
+                {pdfHit && (
+                  <div className="pdf-hit" role="status">
+                    <p>
+                      Gevonden in <strong>{pdfHit.fileName}</strong> op{' '}
+                      <strong>pagina {pdfHit.page}</strong>.
+                    </p>
+                    {pdfApplied[advice.id] === pdfHit.page ? (
+                      <p className="pdf-hit-done">✓ p. {pdfHit.page} staat nu in je verwijzing.</p>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn--primary btn--xs"
+                        onClick={() => applyPdfPage(advice, pdfHit.page)}
+                      >
+                        Klik om p. {pdfHit.page} toe te voegen aan je verwijzing
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {linkInText(sentenceText) && (
                   <AutoSource
