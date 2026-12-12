@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { plainText, runsToHtml, todayIso } from '../lib/apa';
+import { authorField, plainText, runsToHtml, todayIso } from '../lib/apa';
 import { GROUPS, SOURCES, sourcesInGroup } from '../lib/sources';
 import { authorsOf, fetchMetadata } from '../lib/find';
 import type { FoundSource } from '../lib/find';
@@ -29,7 +29,7 @@ export function SourceExplorer({ onAdd, prefill }: Props) {
     setActiveId(target.id);
     setValues({
       ...Object.fromEntries(target.fields.map((field) => [field.key, ''])),
-      author: prefill.author,
+      author: authorField(prefill.author),
       year: prefill.year,
     });
     setLookupError('');
