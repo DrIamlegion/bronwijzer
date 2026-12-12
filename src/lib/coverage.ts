@@ -39,6 +39,9 @@ const NAME_ONLY =
 const NOT_A_NAME =
   /^(?:zie|vgl|vergelijk|bijvoorbeeld|dus|kortom|hierboven|tabel|figuur|bijlage|hoofdstuk|paragraaf|pagina|stap|deel|dit|dat|deze|die|het|de|een)$/i;
 
+/** Afkortingen als SPSS, AI en CBS zijn vaak geen bron met een jaar. */
+const ABBREVIATION = /^[^a-z]+$/;
+
 export function fold(value: string): string {
   return value
     .normalize('NFD')
@@ -87,6 +90,7 @@ function fromParentheses(text: string, list: CitationDraft[], yearless: Yearless
           name &&
           NAME_ONLY.test(name) &&
           !NOT_A_NAME.test(name) &&
+          !ABBREVIATION.test(name) &&
           !yearless.some((item) => item.label === name)
         ) {
           yearless.push({ label: name, index: at });
