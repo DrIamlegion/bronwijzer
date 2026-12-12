@@ -373,6 +373,17 @@ const CASES: Case[] = [
     citations: 2,
   },
   {
+    name: 'pdf-tekst met de literatuurlijst op één lange regel',
+    text: [
+      'Uit onderzoek blijkt dit (Jansen & De Vries, 2020).',
+      'Literatuurlijst Jansen, J., & De Vries, P. (2020). Samenwerken aan beleid. Boom. Bakker, T. (2021). Thuisonderwijs. Boom.',
+    ].join(' '),
+    list: [TWO],
+    left: 0,
+    right: 0,
+    citations: 1,
+  },
+  {
     name: 'scriptie van ruim duizend woorden',
     text: THESIS_TEXT,
     list: THESIS_LIST,
