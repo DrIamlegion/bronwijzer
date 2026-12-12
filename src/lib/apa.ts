@@ -222,6 +222,54 @@ export function runsToHtml(parts: Run[]): string {
     .join('');
 }
 
+/** Zoekt de eerste run met (jaar) en zet de letter erachter. */
+function addLetterToRuns(parts: Run[], year: string, letter: string): Run[] {
+  let done = false;
+  return parts.map((part) => {
+    if (done) return part;
+    const needle = `(${year})`;
+    if (!part.text.includes(needle)) return part;
+    done = true;
+    return { ...part, text: part.text.replace(needle, `(${year}${letter})`) };
+  });
+}
+
+/**
+ * Twee of meer bronnen van dezelfde auteur(s) in hetzelfde jaar krijgen na
+ * sortering op titel een letter achter het jaar: (2026a), (2026b).
+ */
+export function addYearLetters<T extends { runs: Run[]; plain: string; sortKey: string }>(
+  entries: T[],
+): T[] {
+  const groups = new Map<string, number[]>();
+  entries.forEach((entry, index) => {
+    const cite = citeFromPlain(entry.plain);
+    if (!cite.year) return;
+    const key = `${entry.sortKey.toLowerCase()}|${cite.year.toLowerCase()}`;
+    const list = groups.get(key) ?? [];
+    list.push(index);
+    groups.set(key, list);
+  });
+
+  const out = [...entries];
+  for (const indexes of groups.values()) {
+    if (indexes.length < 2) continue;
+    const ordered = [...indexes].sort((a, b) => out[a].plain.localeCompare(out[b].plain, 'nl'));
+    ordered.forEach((entryIndex, position) => {
+      if (position > 25) return;
+      const letter = String.fromCharCode(97 + position);
+      const cite = citeFromPlain(out[entryIndex].plain);
+      const year = cite.year;
+      out[entryIndex] = {
+        ...out[entryIndex],
+        runs: addLetterToRuns(out[entryIndex].runs, year, letter),
+        plain: out[entryIndex].plain.replace(`(${year})`, `(${year}${letter})`),
+      };
+    });
+  }
+  return out;
+}
+
 /** Lijst met hanging indent, klaar voor Word en Google Docs. */
 export function referenceListHtml(entries: Array<{ runs: Run[] }>): string {
   const items = entries
