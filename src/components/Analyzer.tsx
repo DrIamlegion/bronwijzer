@@ -14,6 +14,8 @@ import { readDocument, ACCEPTED_TYPES } from '../lib/readFile';
 import { buildFoundReference, linkInText } from '../lib/find';
 import type { FoundSource } from '../lib/find';
 import { AutoSource } from './AutoSource';
+import { PromptButton } from './PromptButton';
+import { paraphraseStarters } from '../lib/ai';
 import type { ListEntry, Run } from '../lib/types';
 import { CopyBlock, RefText } from './CopyButton';
 import { SourceFinder } from './SourceFinder';
@@ -879,6 +881,22 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                     </div>
                   </div>
                   <p className="mini-hint">{advice.hint}</p>
+                </div>
+
+                <div className="advice-block">
+                  <h3>Begin je zin zo</h3>
+                  <p className="mini-hint">
+                    Vul [Auteur] en [Jaar] in met de bron die je gebruikt. Klik op een starter om
+                    hem te kopiëren.
+                  </p>
+                  <div className="starters">
+                    {paraphraseStarters().map((starter) => (
+                      <CopyBlock key={starter.label} label={starter.label} text={starter.text}>
+                        {starter.text}
+                      </CopyBlock>
+                    ))}
+                  </div>
+                  <PromptButton sentence={sentenceText} />
                 </div>
 
                 <div className="advice-block advice-block--ref">
