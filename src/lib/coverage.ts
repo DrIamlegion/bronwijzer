@@ -109,7 +109,8 @@ function fromParentheses(text: string, list: CitationDraft[], yearless: Yearless
         const tail = whole.slice(whole.indexOf('\n'));
         const yearPattern = /\b(?:19|20)\d{2}[a-z]?\b|\b(?:z|s)\.d\./i;
         const year = yearPattern.exec(tail)?.[0] ?? yearPattern.exec(whole)?.[0];
-        const name = cleanName(whole.split(',')[0]);
+        // De naam is alles vóór de regeleinde, ook als hij een komma bevat.
+        const name = cleanName(whole.slice(0, whole.indexOf('\n')));
         if (year && name) {
           addCitation(list, name, year, at);
           continue;
