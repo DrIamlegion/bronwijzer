@@ -189,6 +189,13 @@ const CASES: Case[] = [
     shows: 'staat in je lijst met 2020a',
   },
   {
+    name: 'zelfde auteur en jaar in één haakje',
+    text: 'Uit beide stukken blijkt dit (Jansen, 2020a, 2020b).',
+    list: [YEAR_A, YEAR_B],
+    left: 0,
+    right: 0,
+  },
+  {
     name: 'zelfde auteur en jaar, tweede bron niet in de tekst',
     text: 'Dit blijkt uit onderzoek (Jansen, 2020a).',
     list: [YEAR_A, YEAR_B],
