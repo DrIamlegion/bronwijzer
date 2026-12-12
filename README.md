@@ -96,12 +96,13 @@ src/
     analyze.ts            zinsplitsing en adviesregels
     find.ts               OpenAlex, Crossref, Wikipedia en DOI-opzoek
     coverage.ts           controle tussen tekst en literatuurlijst
-    ai.ts                 slimme analyse en de optionele AI-call
+    ai.ts                 lokale schrijfhulp: inzichten, zinsstarters en de prompt
     readFile.ts           .txt, .md, .docx en .pdf uitlezen
   styles.css              het volledige ontwerp
 scripts/
   searchCheck.ts          controle van de zoekterm en de treffers
   coverageCheck.ts        controle van de lijstcontrole (tekst tegenover lijst)
+  writeCheck.ts           controle van de schrijfregels (bron-signaal, formele zin)
   thesisSample.ts         proeftekst van een scriptie voor die controle
 ```
 
@@ -111,6 +112,7 @@ scripts/
 npm run check:search              # lijstcontrole, zoekterm en echte treffers
 npm run check:search -- --offline # lijstcontrole en zoekterm, zonder internet
 npm run check:coverage            # alleen de lijstcontrole
+npm run check:writing             # alleen de schrijfregels
 ```
 
 De zoekcontrole gebruikt vaste zinnen met een verwachting: wel of geen treffer. Draai hem na elke
@@ -121,6 +123,10 @@ verkeerd jaartal, jaartallen met een letter, een haakje zonder jaar en fouten in
 verkeerd jaartal en een half paar auteursnamen moeten een melding geven; een juiste verwijzing
 niet. Draai hem na elke wijziging in `src/lib/coverage.ts`.
 
+De schrijfcontrole test de lokale hulp zonder sleutel. Zij controleert welke zinnen een bron-signaal
+geven (onderzoek, cijfer, jaartal, “volgens”) en welke formeel klinken. Ook controleert zij de twee
+zinsstarters en de prompt voor de AI-chat. Draai hem na elke wijziging in `src/lib/ai.ts`.
+
 ## Let op
 
 BronWijzer is een hulpmiddel en geen officiële APA-publicatie. Volg altijd de richtlijnen van je
@@ -129,4 +135,4 @@ opleiding of instelling.
 ## Automatische controle
 
 Bij elke push naar `main` draait GitHub Actions de workflow in `.github/workflows/ci.yml`.
-Die doet drie dingen: `npm ci`, `npm run check:coverage` en `npm run build`.
+Die doet vier dingen: `npm ci`, `npm run check:coverage`, `npm run check:writing` en `npm run build`.
