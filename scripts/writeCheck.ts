@@ -1,0 +1,205 @@
+/**
+ * Controle van de lokale schrijfregels: bron-signalen, formele zinnen,
+ * de zinsstarters en de prompt voor de AI-chat.
+ *
+ *   npm run check:writing
+ *
+ * De hulp werkt zonder sleutel en zonder internet. Deze controle merkt het
+ * meteen als een latere wijziging een regel stil breekt.
+ */
+import {
+  hasFormalTone,
+  hasSourceSignal,
+  localInsights,
+  paraphrasePrompt,
+  paraphraseStarters,
+} from '../src/lib/ai';
+import type { Analysis, Sentence } from '../src/lib/analyze';
+
+type Case = {
+  text: string;
+  /** Verwacht een bron-signaal. */
+  signal: boolean;
+  /** Verwacht een formele toon. */
+  formal: boolean;
+  note?: string;
+};
+
+const CASES: Case[] = [
+  {
+    text: 'Uit onderzoek blijkt dat studenten meer stress hebben.',
+    signal: true,
+    formal: false,
+  },
+  {
+    text: 'Volgens het CBS koopt 78% van de volwassenen online.',
+    signal: true,
+    formal: false,
+  },
+  {
+    text: 'In 2024 steeg het aantal aanmeldingen bij de opleiding.',
+    signal: true,
+    formal: false,
+  },
+  {
+    text: 'De onderzoekers concludeerden dat het middel werkt.',
+    signal: true,
+    formal: false,
+  },
+  {
+    text: 'Het percentage deelnemers blijft gelijk.',
+    signal: true,
+    formal: false,
+  },
+  {
+    text: 'Volgens de auteur is dit een groot probleem.',
+    signal: true,
+    formal: false,
+  },
+  {
+    text: 'Derhalve dient de school dit beleid aan te passen.',
+    signal: false,
+    formal: true,
+  },
+  {
+    text: 'Tevens wordt hierbij vermeld dat de bijlage als volgt werkt.',
+    signal: false,
+    formal: true,
+    note: 'Drie formele woorden in één zin.',
+  },
+  {
+    text: 'Met betrekking tot de stage geldt een nieuwe regel.',
+    signal: false,
+    formal: true,
+  },
+  {
+    text: 'Ik loop naar de winkel om brood te kopen.',
+    signal: false,
+    formal: false,
+  },
+  {
+    text: 'Wij werken vandaag samen aan de opdracht.',
+    signal: false,
+    formal: false,
+    note: '“werk” lijkt niet op “wordt”, dus geen signaal.',
+  },
+  {
+    text: 'De docent legt de opdracht uit aan de klas.',
+    signal: false,
+    formal: false,
+  },
+  {
+    text: 'Mijn stage duurt twintig weken.',
+    signal: false,
+    formal: false,
+    note: 'Een getal is nog geen taalgebruik dat om een bron vraagt.',
+  },
+];
+
+const LONG = Array.from({ length: 26 }, (_, index) => `woord${index}`).join(' ');
+
+/** Kleine analyse voor localInsights, zonder de hele app te draaien. */
+function analysisFor(paragraphs: string[][]): Analysis {
+  let id = 0;
+  const built = paragraphs.map((texts) => ({
+    sentences: texts.map((text): Sentence => ({ id: (id += 1), text, kind: 'plain', flagged: false })),
+  }));
+  const total = id;
+  return {
+    paragraphs: built,
+    advices: [],
+    stats: { words: LONG.split(' ').length * total, sentences: total, flagged: 0, ok: total },
+    truncated: 0,
+  };
+}
+
+let problems = 0;
+
+function problem(message: string) {
+  problems += 1;
+  console.log(`  FOUT: ${message}`);
+}
+
+console.log('Controle van de lokale schrijfregels.\n');
+
+for (const item of CASES) {
+  const signal = hasSourceSignal(item.text);
+  const formal = hasFormalTone(item.text);
+  const ok = signal === item.signal && formal === item.formal;
+  console.log(`${ok ? 'goed' : 'FOUT'}: “${item.text}”`);
+  console.log(
+    `  signaal ${signal ? 'ja' : 'nee'}, formeel ${formal ? 'ja' : 'nee'} ` +
+      `(verwacht ${item.signal ? 'ja' : 'nee'}, ${item.formal ? 'ja' : 'nee'})` +
+      `${item.note ? ` — ${item.note}` : ''}`,
+  );
+  if (signal !== item.signal) problem(`bron-signaal: ${signal ? 'ja' : 'nee'}`);
+  if (formal !== item.formal) problem(`formele toon: ${formal ? 'ja' : 'nee'}`);
+}
+
+// De inzichten zelf: een signaal of een formele zin moet een kaart geven.
+const withSignal = localInsights(
+  analysisFor([['Uit onderzoek blijkt dat studenten meer stress hebben.']]),
+  'Uit onderzoek blijkt dat studenten meer stress hebben.',
+);
+const signalCard = withSignal.find((insight) => insight.title === 'Zinnen met een bron-signaal');
+if (!signalCard) problem('kaart “Zinnen met een bron-signaal” ontbreekt bij een signaal');
+else if (!signalCard.body.includes('1 zin noemt')) problem('kaart telt de zin niet');
+else if (!signalCard.items?.length) problem('kaart noemt de zin niet');
+
+const tanpaSignal = localInsights(
+  analysisFor([['Ik loop naar de winkel om brood te kopen.']]),
+  'Ik loop naar de winkel om brood te kopen.',
+);
+if (tanpaSignal.some((insight) => insight.title === 'Zinnen met een bron-signaal')) {
+  problem('kaart “Zinnen met een bron-signaal” verschijnt zonder signaal');
+}
+
+const formalOnly = localInsights(
+  analysisFor([['Derhalve dient de school dit beleid aan te passen.']]),
+  'Derhalve dient de school dit beleid aan te passen.',
+);
+const copiedCard = formalOnly.find((insight) => insight.title === 'Klinkt deze zin als de bron?');
+if (!copiedCard) problem('kaart “Klinkt deze zin als de bron?” ontbreekt');
+else if (!copiedCard.items?.length) problem('formele zin staat niet in de kaart');
+
+const quoted = localInsights(
+  analysisFor([['Derhalve dient de school dit beleid aan te passen.']]).paragraphs.map(() => []) as never,
+  '',
+);
+void quoted;
+
+// Een letterlijk citaat tussen aanhalingstekens telt niet als kopieerzin.
+const quotedAnalysis = analysisFor([['“Derhalve dient de school dit beleid aan te passen” (Jansen, 2020).']]);
+const quotedInsights = localInsights(
+  quotedAnalysis,
+  '“Derhalve dient de school dit beleid aan te passen” (Jansen, 2020).',
+);
+const quotedCard = quotedInsights.find((insight) => insight.title === 'Klinkt deze zin als de bron?');
+if (quotedCard?.items?.length) problem('citaat tussen aanhalingstekens staat toch in de kopieerkaart');
+
+// Twee startzinnen met beide placeholders.
+const starters = paraphraseStarters();
+if (starters.length !== 2) problem(`${starters.length} zinsstarters, verwacht 2`);
+for (const starter of starters) {
+  if (!starter.label.trim()) problem('zinsstarter zonder label');
+  if (!starter.text.includes('[Auteur]') || !starter.text.includes('[Jaar]')) {
+    problem(`zinsstarter mist [Auteur] of [Jaar]: ${starter.text}`);
+  }
+}
+const starterCard = withSignal.find((insight) => insight.title === 'Begin je zin zo');
+if (!starterCard || (starterCard.items?.length ?? 0) !== starters.length) {
+  problem('kaart “Begin je zin zo” toont niet beide starters');
+}
+
+// De prompt moet de zin overnemen en om APA 7 vragen.
+const prompt = paraphrasePrompt('  Studenten hebben meer stress.  ');
+for (const needed of ['APA 7', 'Studenten hebben meer stress.', '[Auteur]', '[Jaar]', 'Verzin geen bronnen']) {
+  if (!prompt.includes(needed)) problem(`prompt mist “${needed}”`);
+}
+if (prompt.includes('  Studenten')) problem('prompt neemt de spaties over');
+
+// Lege tekst geeft geen inzichten.
+if (localInsights(analysisFor([[]]), '   ').length !== 0) problem('lege tekst geeft toch inzichten');
+
+console.log(problems === 0 ? '\nAlles goed.' : `\n${problems} probleem(en) gevonden.`);
+process.exitCode = problems === 0 ? 0 : 1;
