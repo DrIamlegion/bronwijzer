@@ -95,9 +95,11 @@ function fromParentheses(text: string, list: CitationDraft[], yearless: Yearless
       }
       if (yearIndex === 0 && !previousName) continue;
       if (yearIndex > 0) previousName = pieces.slice(0, yearIndex).join(', ');
+      // Zet de cursor op de naam, niet op een woord ervoor zoals "zie".
+      const nameAt = at + Math.max(0, whole.indexOf(cleanName(previousName)));
       // "(Jansen, 2020a, 2020b)" noemt twee werken van dezelfde auteur.
       for (const year of pieces.slice(yearIndex).filter((piece) => YEAR_ONLY.test(piece))) {
-        addCitation(list, previousName, year, at);
+        addCitation(list, previousName, year, nameAt);
       }
     }
   }
@@ -107,9 +109,11 @@ function fromNarrative(text: string, list: CitationDraft[]) {
   const pattern =
     /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:\s+[\p{L}’'.-]+){0,5})\s*\(((?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)(?:,\s*(?:(?:19|20)\d{2}[a-z]?))*)/gu;
   for (const match of text.matchAll(pattern)) {
+    // Zet de cursor op de naam, niet op een woord ervoor zoals "volgens".
+    const nameAt = (match.index ?? 0) + Math.max(0, match[1].indexOf(cleanName(match[1])));
     // "Jansen (2020a, 2020b)" noemt twee werken van dezelfde auteur.
     for (const year of match[2].split(',').map((piece) => piece.trim())) {
-      addCitation(list, match[1], year, match.index ?? 0);
+      addCitation(list, match[1], year, nameAt);
     }
   }
 }
@@ -266,6 +270,13 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
     );
     const hint = nameMatch?.year ? `staat in je lijst met ${nameMatch.year}` : undefined;
     missingInList.push({ ...citation, hint });
+  }
+
+  // Een haakje zonder jaar noemt de bron wel: geen melding "niet in de tekst" erbij.
+  for (const item of yearless) {
+    for (const identity of identities) {
+      if (matchesName(item.label, identity.surnames[0] ?? '')) used.add(identity.entry.id);
+    }
   }
 
   const missingInText = identities
