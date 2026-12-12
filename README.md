@@ -95,8 +95,8 @@ De zoekcontrole gebruikt vaste zinnen met een verwachting: wel of geen treffer. 
 wijziging in `src/lib/find.ts`.
 
 De lijstcontrole gebruikt vaste gevallen met een verwachting: twee auteurs, et al., z.d. en een
-verkeerd jaartal. Een verkeerd jaartal moet een melding geven; een juiste verwijzing niet. Draai
-hem na elke wijziging in `src/lib/coverage.ts`.
+verkeerd jaartal. Een verkeerd jaartal en een half paar auteursnamen moeten een melding geven; een
+juiste verwijzing niet. Draai hem na elke wijziging in `src/lib/coverage.ts`.
 
 ## Let op
 
