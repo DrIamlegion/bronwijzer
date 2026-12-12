@@ -277,11 +277,19 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
   }
 
   // Een haakje zonder jaar noemt de bron wel: geen melding "niet in de tekst" erbij.
-  for (const item of yearless) {
+  for (const item of withoutYear) {
     for (const identity of identities) {
       if (matchesName(item.label, identity.surnames[0] ?? '')) used.add(identity.entry.id);
     }
   }
+
+  // Alleen namen uit je lijst: dan is een ontbrekend jaar echt een fout.
+  // Zo geeft "(zie bijlage)", "(EU)" of "(Ma)" geen valse melding.
+  const withoutYear = yearless.filter((item) =>
+    identities.some((identity) =>
+      identity.surnames.some((surname) => matchesName(item.label, surname)),
+    ),
+  );
 
   const missingInText = identities
     .filter((item) => !used.has(item.entry.id))
@@ -291,7 +299,7 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
     citations,
     missingInList,
     partial,
-    withoutYear: yearless,
+    withoutYear,
     listIssues: listIssuesOf(identities),
     missingInText,
   };
