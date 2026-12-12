@@ -275,7 +275,10 @@ export function ReferenceList({
                       <li key={`${item.label}-${item.index}`}>
                         <span className="coverage-line">
                           {item.label}
-                          <span className="coverage-hint"> — deze verwijzing heeft geen jaar</span>
+                          <span className="coverage-hint">
+                            {' '}
+                            — staat in je lijst, maar hier zonder jaar
+                          </span>
                         </span>
                         <span className="coverage-snippet">“{sentenceAt(text, item.index)}”</span>
                         <span className="coverage-actions">
