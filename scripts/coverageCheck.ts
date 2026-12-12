@@ -29,7 +29,9 @@ type Case = {
   left: number;
   /** Aantal meldingen: in de lijst maar niet in de tekst. */
   right: number;
-  /** Tekst die bij de eerste melding links moet staan. */
+  /** Aantal meldingen: maar één van de twee auteurs genoemd (standaard 0). */
+  partial?: number;
+  /** Tekst die bij de eerste melding links of bij de onvolledige melding moet staan. */
   shows?: string;
 };
 
@@ -47,6 +49,25 @@ const CASES: Case[] = [
     list: [TWO],
     left: 0,
     right: 0,
+    partial: 1,
+    shows: 'noem beide namen: Jansen & De Vries (2020)',
+  },
+  {
+    name: 'twee auteurs, alleen de eerste genoemd',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020).',
+    list: [TWO],
+    left: 0,
+    right: 0,
+    partial: 1,
+    shows: 'De Vries',
+  },
+  {
+    name: 'twee auteurs, beide namen: geen melding',
+    text: 'Jansen en De Vries (2020) schrijven dit.',
+    list: [TWO],
+    left: 0,
+    right: 0,
+    partial: 0,
   },
   {
     name: 'drie auteurs met komma en "en"',
@@ -168,25 +189,39 @@ for (const item of CASES) {
   );
   const left = result.missingInList.length;
   const right = result.missingInText.length;
-  const ok = left === item.left && right === item.right;
+  const part = result.partial.length;
+  const ok = left === item.left && right === item.right && part === (item.partial ?? 0);
   const same = item.shows
-    ? result.missingInList.some((citation) =>
-        `${citation.label} ${citation.hint ?? ''}`.includes(item.shows ?? ''),
+    ? [...result.missingInList, ...result.partial].some((citation) =>
+        `${citation.label} ${'hint' in citation ? citation.hint ?? '' : ''} ${
+          'fix' in citation ? citation.fix : ''
+        }`.includes(item.shows ?? ''),
       )
     : true;
 
   console.log(`${ok && same ? 'goed' : 'FOUT'}: ${item.name}`);
   console.log(`  “${item.text}”`);
   console.log(
-    `  ${left} links, ${right} rechts (verwacht ${item.left} en ${item.right})`,
+    `  ${left} links, ${part} onvolledig, ${right} rechts (verwacht ${item.left}, ${
+      item.partial ?? 0
+    } en ${item.right})`,
   );
+  for (const citation of result.partial) {
+    console.log(`    - onvolledig: ${citation.label} (${citation.fix})`);
+  }
   if (left > 0) {
     for (const citation of result.missingInList) {
       console.log(`    - ${citation.label}${citation.hint ? ` (${citation.hint})` : ''}`);
     }
   }
 
-  if (!ok) problem(`${item.name}: ${left}/${right}, verwacht ${item.left}/${item.right}`);
+  if (!ok) {
+    problem(
+      `${item.name}: ${left}/${part}/${right}, verwacht ${item.left}/${item.partial ?? 0}/${
+        item.right
+      }`,
+    );
+  }
   if (!same) problem(`${item.name}: melding zonder “${item.shows}”`);
 }
 
