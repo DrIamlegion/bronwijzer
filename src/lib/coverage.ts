@@ -7,13 +7,17 @@ import type { ListEntry } from './types';
  * jaartal. Dat is niet waterdicht: de gebruiker moet het zelf nalezen.
  */
 
-export type TextCitation = { label: string; name: string; year: string };
+/** Een verwijzing in de tekst, met de plek in de tekst. */
+export type TextCitation = { label: string; name: string; year: string; index: number };
 
 /** Een verwijzing die niet in de lijst staat, met de reden als die bekend is. */
 export type MissingCitation = TextCitation & { hint?: string };
 
 /** Een verwijzing die bij twee auteurs maar één naam noemt, met de juiste vorm. */
 export type PartialCitation = TextCitation & { fix: string };
+
+/** Een haakje met een naam maar zonder jaar, zoals (Jansen). */
+export type YearlessCitation = { label: string; index: number };
 
 const YEAR_ONLY = /^(?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)$/i;
 
@@ -23,6 +27,17 @@ const LEAD_IN =
 
 /** "et al." hoort niet bij de achternaam. */
 const ET_AL = /\s+(?:et\s+al\.?|e\.\s?a\.)$/i;
+
+/** Alleen de bron die je zelf hebt gelezen telt: "(Jansen, 2020, zoals geciteerd in De Vries, 2021)". */
+const SECONDARY = /(?:zoals\s+)?geciteerd\s+in\s+|cited\s+in\s+/i;
+
+/** Ziet de inhoud van een haakje eruit als een naam? */
+const NAME_ONLY =
+  /^[A-ZÀ-Ý][\p{L}’'.-]+(?:\s+et\s+al\.?|\s*(?:&|en)\s*[A-ZÀ-Ý][\p{L}’'.-]+)?$/u;
+
+/** Woorden die op een naam lijken, maar het niet zijn. */
+const NOT_A_NAME =
+  /^(?:zie|vgl|vergelijk|bijvoorbeeld|dus|kortom|hierboven|tabel|figuur|bijlage|hoofdstuk|paragraaf|pagina|stap|deel|dit|dat|deze|die|het|de|een)$/i;
 
 export function fold(value: string): string {
   return value
@@ -42,28 +57,47 @@ function cleanName(value: string): string {
 
 type CitationDraft = TextCitation & { key: string };
 
-function addCitation(list: CitationDraft[], name: string, year: string) {
+function addCitation(list: CitationDraft[], name: string, year: string, index: number) {
   const clean = cleanName(name);
   if (!clean || !YEAR_ONLY.test(year)) return;
   const key = `${fold(clean)}|${fold(year)}`;
   if (list.some((item) => item.key === key)) return;
-  list.push({ label: `${clean} (${year})`, name: clean, year, key });
+  list.push({ label: `${clean} (${year})`, name: clean, year, index, key });
 }
 
-function fromParentheses(text: string, list: CitationDraft[]) {
+function fromParentheses(text: string, list: CitationDraft[], yearless: YearlessCitation[]) {
   const pattern = /\(([^()]{2,240})\)/g;
   for (const match of text.matchAll(pattern)) {
+    const bodyStart = (match.index ?? 0) + 1;
     // De naam van het vorige deel geldt ook voor "(Jansen, 2020a; 2020b)".
     let previousName = '';
+    let cursor = 0;
     for (const part of match[1].split(';')) {
-      const pieces = part.split(',').map((piece) => piece.trim());
+      const at = bodyStart + cursor;
+      cursor += part.length + 1;
+      const whole = part.split(SECONDARY).pop() ?? part;
+      const pieces = whole
+        .split(',')
+        .map((piece) => piece.trim())
+        .filter(Boolean);
       const yearIndex = pieces.findIndex((piece) => YEAR_ONLY.test(piece));
-      if (yearIndex < 0) continue;
+      if (yearIndex < 0) {
+        const name = cleanName(whole);
+        if (
+          name &&
+          NAME_ONLY.test(name) &&
+          !NOT_A_NAME.test(name) &&
+          !yearless.some((item) => item.label === name)
+        ) {
+          yearless.push({ label: name, index: at });
+        }
+        continue;
+      }
       if (yearIndex === 0 && !previousName) continue;
       if (yearIndex > 0) previousName = pieces.slice(0, yearIndex).join(', ');
       // "(Jansen, 2020a, 2020b)" noemt twee werken van dezelfde auteur.
       for (const year of pieces.slice(yearIndex).filter((piece) => YEAR_ONLY.test(piece))) {
-        addCitation(list, previousName, year);
+        addCitation(list, previousName, year, at);
       }
     }
   }
@@ -75,26 +109,41 @@ function fromNarrative(text: string, list: CitationDraft[]) {
   for (const match of text.matchAll(pattern)) {
     // "Jansen (2020a, 2020b)" noemt twee werken van dezelfde auteur.
     for (const year of match[2].split(',').map((piece) => piece.trim())) {
-      addCitation(list, match[1], year);
+      addCitation(list, match[1], year, match.index ?? 0);
     }
   }
 }
 
+type Drafts = { citations: CitationDraft[]; yearless: YearlessCitation[] };
+
+function collect(text: string): Drafts {
+  const list: CitationDraft[] = [];
+  const yearless: YearlessCitation[] = [];
+  if (text.trim()) {
+    fromParentheses(text, list, yearless);
+    fromNarrative(text, list);
+  }
+  return { citations: list, yearless };
+}
+
 /** Haalt alle verwijzingen uit de tekst die een naam en een jaar hebben. */
 export function textCitations(text: string): TextCitation[] {
-  const list: CitationDraft[] = [];
-  if (!text.trim()) return list;
-  fromParentheses(text, list);
-  fromNarrative(text, list);
-  return list.map(({ label, name, year }) => ({ label, name, year }));
+  return collect(text)
+    .citations.map(({ label, name, year, index }) => ({ label, name, year, index }))
+    .sort((a, b) => a.index - b.index);
+}
+
+/** Haakjes met een naam maar zonder jaar. */
+export function yearlessCitations(text: string): YearlessCitation[] {
+  return collect(text).yearless.sort((a, b) => a.index - b.index);
 }
 
 function matchesName(citationName: string, surname: string): boolean {
   const haystack = fold(citationName);
   const needle = fold(surname);
   if (!haystack || !needle) return false;
-  if (needle.length < 4) return haystack.split(' ').includes(needle);
-  return haystack.includes(needle);
+  // Hele woorden, zodat "Jansen" niet in "Jansenius" valt.
+  return ` ${haystack} `.includes(` ${needle} `);
 }
 
 /** Jaartal met de letter erachter, zoals "2020a"; leeg bij z.d. */
@@ -115,6 +164,7 @@ function matchesYear(citationYear: string, entryYear: string): boolean {
 }
 
 type Identity = {
+  entry: ListEntry;
   /** Alle achternamen van de regel, niet alleen de eerste. */
   surnames: string[];
   year: string;
@@ -126,7 +176,7 @@ function identityOf(entry: ListEntry): Identity {
     .map((author) => author.surname.trim())
     .filter(Boolean);
   if (surnames.length === 0 && entry.sortKey) surnames.push(entry.sortKey);
-  return { surnames, year: cite.year };
+  return { entry, surnames, year: cite.year };
 }
 
 /** Hoeveel achternamen van de regel de tekst noemt. */
@@ -141,19 +191,48 @@ function sameSource(citation: TextCitation, item: Identity): boolean {
   return namedCount(citation.name, item.surnames) > 0;
 }
 
+/** Fouten in de lijst zelf: dezelfde bron twee keer, of twee bronnen zonder letter. */
+function listIssuesOf(identities: Identity[]): string[] {
+  const groups = new Map<string, Identity[]>();
+  for (const item of identities) {
+    const key = `${fold(item.surnames[0] ?? '')}|${yearOf(item.year)}`;
+    const bucket = groups.get(key) ?? [];
+    bucket.push(item);
+    groups.set(key, bucket);
+  }
+
+  const issues: string[] = [];
+  for (const bucket of groups.values()) {
+    if (bucket.length < 2) continue;
+    const name = bucket[0].surnames[0] ?? bucket[0].entry.sortKey;
+    const year = bucket[0].year || 'z.d.';
+    const duplicate = new Set(bucket.map((item) => item.entry.plain)).size < bucket.length;
+    issues.push(
+      duplicate
+        ? `${name} (${year}) staat twee keer in je lijst.`
+        : `Je hebt twee bronnen van ${name} uit ${year}. Zet a en b achter het jaar.`,
+    );
+  }
+  return issues;
+}
+
 export type Coverage = {
   citations: TextCitation[];
   /** Verwijzingen in de tekst zonder regel in de lijst. */
   missingInList: MissingCitation[];
   /** Verwijzingen die maar één van de twee auteurs noemen. */
   partial: PartialCitation[];
+  /** Haakjes met een naam maar zonder jaar. */
+  withoutYear: YearlessCitation[];
+  /** Fouten in de lijst zelf. */
+  listIssues: string[];
   /** Regels in de lijst die nergens in de tekst staan. */
   missingInText: ListEntry[];
 };
 
 export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
-  const citations = textCitations(text);
-  const identities = entries.map((entry) => ({ entry, ...identityOf(entry) }));
+  const { citations, yearless } = collect(text);
+  const identities = entries.map((entry) => identityOf(entry));
   const used = new Set<string>();
   const missingInList: MissingCitation[] = [];
   const partial: PartialCitation[] = [];
@@ -193,5 +272,12 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
     .filter((item) => !used.has(item.entry.id))
     .map((item) => item.entry);
 
-  return { citations, missingInList, partial, missingInText };
+  return {
+    citations,
+    missingInList,
+    partial,
+    withoutYear: yearless,
+    listIssues: listIssuesOf(identities),
+    missingInText,
+  };
 }
