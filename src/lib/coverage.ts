@@ -57,7 +57,11 @@ function fromParentheses(text: string, list: CitationDraft[]) {
       const pieces = part.split(',').map((piece) => piece.trim());
       const yearIndex = pieces.findIndex((piece) => YEAR_ONLY.test(piece));
       if (yearIndex <= 0) continue;
-      addCitation(list, pieces.slice(0, yearIndex).join(', '), pieces[yearIndex]);
+      // "(Jansen, 2020a, 2020b)" noemt twee werken van dezelfde auteur.
+      const name = pieces.slice(0, yearIndex).join(', ');
+      for (const year of pieces.slice(yearIndex).filter((piece) => YEAR_ONLY.test(piece))) {
+        addCitation(list, name, year);
+      }
     }
   }
 }
