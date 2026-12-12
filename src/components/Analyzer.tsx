@@ -9,7 +9,7 @@ import {
   stripQuotes,
 } from '../lib/apa';
 import type { SampleSource } from '../lib/apa';
-import { analyse, groupOf, SAMPLE_TEXT } from '../lib/analyze';
+import { analyse, groupOf, PRACTICE_TEXT, SAMPLE_TEXT } from '../lib/analyze';
 import type { Advice } from '../lib/analyze';
 import { apaRule } from '../lib/apaRules';
 import { readDocument, readPdfPages, ACCEPTED_TYPES } from '../lib/readFile';
@@ -42,6 +42,8 @@ const KIND_LABEL: Record<string, string> = {
   paraphrase: 'In eigen woorden (parafrase)',
   incomplete: 'Verwijzing nog niet af',
   url: 'Losse URL',
+  period: 'Punt vóór de bron',
+  ampersand: '& in de lopende tekst',
 };
 
 const GROUP_LABEL: Record<string, string> = {
@@ -482,6 +484,19 @@ export function Analyzer({ entries, active, focus, onAdd, onText, onFileName }: 
                 >
                   Voorbeeldtekst
                 </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => {
+                    setText(PRACTICE_TEXT);
+                    setFileName('');
+                    setDocPages(null);
+                    setError('');
+                    setEditing(false);
+                  }}
+                >
+                  Laad oefentekst (vind de 5 APA-fouten)
+                </button>
                 {hasText && (
                   <button
                     type="button"
@@ -888,12 +903,13 @@ export function Analyzer({ entries, active, focus, onAdd, onText, onFileName }: 
                 />
               </label>
               <label className="field">
-                <span>Paginanummer</span>
+                <span>Paginanummer of paragraaf</span>
                 <input
                   value={source.page}
                   onChange={(event) => setSource({ ...source, page: event.target.value })}
-                  placeholder="18"
+                  placeholder="18 of par. 1"
                 />
+                <small>Webpagina zonder paginanummer? Vul ‘par. 1’ in.</small>
               </label>
             </div>
           </details>
@@ -972,6 +988,25 @@ export function Analyzer({ entries, active, focus, onAdd, onText, onFileName }: 
 
                 <p className="advice-sentence">“{sentenceText}”</p>
 
+                {advice.blockQuote && (
+                  <p className="advice-tip">
+                    Dit citaat heeft 40 woorden of meer. Volgens APA 7 maak je hier een
+                    inspringend blokcitaat zonder aanhalingstekens van, met de bronvermelding ná
+                    de punt.
+                  </p>
+                )}
+                {advice.periodBeforeCitation && advice.kind !== 'period' && (
+                  <p className="advice-tip">
+                    De punt staat vóór de bronvermelding. Zet de punt na de haakjes: …
+                    verantwoordelijk voor (Auteur, 2021).
+                  </p>
+                )}
+                {advice.ampersand && advice.kind !== 'ampersand' && (
+                  <p className="advice-tip">
+                    Gebruik ‘&amp;’ alleen tussen haakjes. In de lopende tekst schrijf je ‘en’.
+                  </p>
+                )}
+
                 {pdfHit && (
                   <div className="pdf-hit" role="status">
                     <p>
@@ -1022,12 +1057,15 @@ export function Analyzer({ entries, active, focus, onAdd, onText, onFileName }: 
                     </label>
                     {picked && (
                       <label className="field">
-                        <span className="field-label">Paginanummer</span>
+                        <span className="field-label">Pagina of paragraaf</span>
                         <input
                           value={picked.page}
                           onChange={(event) => setCardPage(advice, event.target.value)}
-                          placeholder="18"
+                          placeholder="18 of par. 1"
                         />
+                        <span className="mini-hint">
+                          Webpagina zonder pagina? Vul ‘par. 1’ in.
+                        </span>
                       </label>
                     )}
                     {picked && paragraphAdvices(advice).length > 1 && (

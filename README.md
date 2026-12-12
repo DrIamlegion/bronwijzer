@@ -10,7 +10,13 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
 
 - **Tekst analyseren** — plak tekst of open een `.txt`, `.md`, `.docx` of `.pdf`. Zinnen krijgen
   een kleur: oranje voor actie nodig, blauw voor bron aanbevolen, groen voor compleet.
-  Bij elk punt zie je waarom, twee varianten voor in de tekst en de APA-lijstregel.
+  Bij elk punt zie je waarom, twee varianten voor in de tekst en de APA-lijstregel. De app let ook
+  op een citaat van 40 woorden of meer (blokcitaat), een punt vóór de bronvermelding, ‘&’ in de
+  lopende tekst en een ontbrekend paginanummer. Bij een webpagina mag je ‘par. 1’ invullen.
+- **Oefenen met instinkers** — laad de oefentekst uit een hbo-opdracht en zoek de vijf APA-fouten:
+  een titel in plaats van de organisatie met de punt vóór de haakjes, een webcitaat zonder
+  paginanummer, een alinea met één bron achteraan, voornamen in de verwijzing en een lijstregel
+  zonder punt tussen titel en uitgever.
 - **Focusmodus** — bij vier of meer punten toont de app één advieskaart tegelijk, met een
   voortgangsbalk en grote knoppen ‘Vorige’ en ‘Volgende punt’. ‘Afgevinkt / Overslaan’ markeert een
   punt en gaat meteen door. ‘Toon alle kaarten’ zet de lijst terug.
@@ -163,8 +169,9 @@ geven (onderzoek, cijfer, jaartal, “volgens”) en welke formeel klinken. Ook 
 lijdende vorm, vage woorden, een te lange zin, een herhaalde zinsstart, de twee zinsstarters en de
 prompt voor de AI-chat. Draai hem na elke wijziging in `src/lib/ai.ts`.
 
-De APA-controle test sorteren, jaarletters, et al., z.d., de raadpleegdatum, cursieve titels en
-placeholders. Draai hem na elke wijziging in `src/lib/apa.ts`.
+De APA-controle test sorteren, jaarletters, et al., z.d., z.d.-a en z.d.-b, blokcitaten, een punt
+vóór de bronvermelding, de raadpleegdatum, cursieve titels en placeholders. Draai hem na elke
+wijziging in `src/lib/apa.ts` of `src/lib/analyze.ts`.
 
 ## Let op
 

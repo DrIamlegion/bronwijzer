@@ -51,7 +51,11 @@ export function buildControlSummary({
             ? 'Losse URL'
             : advice.kind === 'claim'
               ? 'Feit of cijfer zonder bron'
-              : 'Parafrase zonder bron';
+              : advice.kind === 'period'
+                ? 'Punt vóór de bronvermelding'
+                : advice.kind === 'ampersand'
+                  ? '& buiten haakjes'
+                  : 'Parafrase zonder bron';
     kinds.set(label, (kinds.get(label) ?? 0) + 1);
   }
 

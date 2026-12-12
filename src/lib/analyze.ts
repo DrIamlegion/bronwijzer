@@ -5,6 +5,8 @@ export type SentenceKind =
   | 'paraphrase'
   | 'incomplete'
   | 'url'
+  | 'period'
+  | 'ampersand'
   | 'ok';
 
 /** Drie kleurgroepen: actie nodig, bron aanbevolen, compleet. */
@@ -15,6 +17,8 @@ export function groupOf(kind: SentenceKind): KindGroup | null {
     case 'quote':
     case 'incomplete':
     case 'url':
+    case 'period':
+    case 'ampersand':
       return 'action';
     case 'claim':
     case 'paraphrase':
@@ -44,6 +48,12 @@ export type Advice = {
   severity: number;
   /** De zin heeft al een verwijzing in de tekst, maar die is niet compleet. */
   hasCitation: boolean;
+  /** Een citaat van 40 woorden of meer hoort een blokcitaat te zijn. */
+  blockQuote?: boolean;
+  /** De punt staat vóór de bronvermelding in plaats van erna. */
+  periodBeforeCitation?: boolean;
+  /** Een & tussen twee namen buiten haakjes. */
+  ampersand?: boolean;
 };
 
 export type Paragraph = { sentences: Sentence[] };
@@ -58,10 +68,15 @@ export type Analysis = {
 const CITATION_PAREN = /\([^()]*?(?:19|20)\d{2}[a-z]?(?:[^()]*?)\)/;
 const CITATION_NARR =
   /\b[A-ZÀ-Ý][\wÀ-ÿ’'.-]+(?:\s+et\s+al\.|\s+en\s+[A-ZÀ-Ý][\wÀ-ÿ’'.-]+)?\s*\((?:19|20)\d{2}[a-z]?(?:,\s*p{1,2}\.\s*[\d–-]+)?\)/;
-const PAGE_NR = /\bp{1,2}\.\s*[\d–-]/;
+const PAGE_NR = /\b(?:(?:pp?\.|par\.)\s*[\d–-]|§\s*\d)/i;
 const QUOTED = /[“"„][^“”"]{8,}[”"“]/;
 const SEMI_QUOTED = /(?:^|[\s(])['‘][^'’]{10,}['’]/;
 const BARE_URL = /\bhttps?:\/\/\S+/i;
+/** Een punt of vraagteken vóór de haakjes: “… voor. (Jansen, 2021)”. */
+const PERIOD_BEFORE_CITATION = /[.!?]\s+\([^()]*(?:19|20)\d{2}[a-z]?[^()]*\)/;
+/** “Jansen & De Vries” buiten haakjes. */
+const AMPERSAND_NAME =
+  /\p{Lu}[\p{L}’'.-]*(?:\s+et\s+al\.?)?\s*&\s*\p{Lu}[\p{L}’'.-]*/u;
 
 const CLAIM_SIGNALS =
   /\b(?:onderzoek|onderzoekers|rapport|cijfers| statistiek|blijkt|concludeert|concluderen|aantoont|aangetoond|toont aan|gemiddeld|procent|per jaar|per maand|in \d{4}|sinds \d{4})\b/i;
@@ -70,6 +85,20 @@ const PARAPHRASE_SIGNALS =
 
 function countWords(text: string): number {
   return (text.match(/[\p{L}\p{N}’'-]+/gu) ?? []).length;
+}
+
+/** Het aantal woorden in het langste citaat tussen dubbele aanhalingstekens. */
+function quotedWordCount(sentence: string): number {
+  let longest = 0;
+  for (const match of sentence.matchAll(/[“"„]([^“”"]{8,})[”"”]/g)) {
+    longest = Math.max(longest, countWords(match[1]));
+  }
+  return longest;
+}
+
+/** Tekst zonder de stukken tussen haakjes. */
+function outsideParentheses(sentence: string): string {
+  return sentence.replace(/\([^()]*\)/g, ' ');
 }
 
 export function splitSentences(paragraph: string): string[] {
@@ -138,6 +167,9 @@ export function analyse(text: string): Analysis {
               hint: verdict.hint,
               severity: verdict.severity,
               hasCitation: verdict.hasCitation,
+              blockQuote: verdict.blockQuote,
+              periodBeforeCitation: verdict.periodBeforeCitation,
+              ampersand: verdict.ampersand,
             });
           } else if (CITATION_PAREN.test(sentenceText) || CITATION_NARR.test(sentenceText)) {
             sentence.kind = 'ok';
@@ -177,6 +209,9 @@ type Verdict = {
   hint: string;
   severity: number;
   hasCitation: boolean;
+  blockQuote?: boolean;
+  periodBeforeCitation?: boolean;
+  ampersand?: boolean;
 };
 
 function judge(sentence: string): Verdict | null {
@@ -185,6 +220,9 @@ function judge(sentence: string): Verdict | null {
   const hasCitation = hasParenCitation || hasNarrativeCitation;
   const hasPage = PAGE_NR.test(sentence);
   const isQuote = QUOTED.test(sentence) || SEMI_QUOTED.test(sentence);
+  const blockQuote = isQuote && quotedWordCount(sentence) >= 40;
+  const periodBeforeCitation = hasCitation && PERIOD_BEFORE_CITATION.test(sentence);
+  const ampersand = AMPERSAND_NAME.test(outsideParentheses(sentence));
 
   if (isQuote && !hasCitation) {
     return {
@@ -196,6 +234,9 @@ function judge(sentence: string): Verdict | null {
       hint: 'Citaat: aanhalingstekens + auteur + jaar + pagina. In eigen woorden? Dan geen aanhalingstekens, maar wel auteur + jaar.',
       severity: 100,
       hasCitation: false,
+      blockQuote,
+      periodBeforeCitation,
+      ampersand,
     };
   }
 
@@ -222,6 +263,41 @@ function judge(sentence: string): Verdict | null {
       hint: 'Bijna klaar: (De Vries, 2024, p. 18).',
       severity: 90,
       hasCitation: true,
+      blockQuote,
+      periodBeforeCitation,
+      ampersand,
+    };
+  }
+
+  if (periodBeforeCitation) {
+    return {
+      kind: 'period',
+      group: 'action',
+      badge: 'Punt vóór de bron',
+      reason:
+        'De punt staat vóór de bronvermelding. Daardoor lijkt de verwijzing los te staan van de zin. Zet de punt na de haakjes.',
+      hint: 'Goed: … verantwoordelijk voor (Jansen, 2021). Fout: … verantwoordelijk voor. (Jansen, 2021)',
+      severity: 93,
+      hasCitation: true,
+      blockQuote,
+      periodBeforeCitation: true,
+      ampersand,
+    };
+  }
+
+  if (ampersand) {
+    return {
+      kind: 'ampersand',
+      group: 'action',
+      badge: '& in de lopende tekst',
+      reason:
+        'Je gebruikt “&” buiten haakjes. In de lopende tekst schrijf je “en”. Gebruik “&” alleen tussen haakjes bij de bronvermelding.',
+      hint: 'Goed: Jansen en De Vries (2021). Ook goed: (Jansen & De Vries, 2021).',
+      severity: 88,
+      hasCitation,
+      blockQuote,
+      periodBeforeCitation: false,
+      ampersand: true,
     };
   }
 
@@ -299,5 +375,16 @@ function judge(sentence: string): Verdict | null {
 
   return null;
 }
+
+export const PRACTICE_TEXT = `De studenten van de opleiding Pedagogiek werken vaak in projectgroepen. De docenten zien dat sommige groepen pas laat beginnen met plannen. Studenten geven aan dat zij de opdracht soms onduidelijk vinden. In de lessen wordt besproken hoe een groep tot een goede taakverdeling komt. (Van Oudenhoven & Van der Zee, 2019)
+
+Volgens de website van de opleiding is een diverse groep sterker in het bedenken van oplossingen. (Werken aan diversiteit, 2019)
+
+Op de website van de opleiding staat: "Een divers team bedenkt meer oplossingen en durft eerder kritische vragen te stellen" (Van Oudenhoven & Van der Zee, 2019).
+
+Jan Pieter van Oudenhoven en Karen van der Zee (2019) schrijven dat studenten elkaar beter begrijpen als zij verschillende achtergronden kennen.
+
+Literatuurlijst
+Jansen, J. (2024). Samenwerken aan beleid Boom.`;
 
 export const SAMPLE_TEXT = `Steeds meer hbo-studenten hebben last van stress tijdens hun stage. Uit een enquête onder 1200 studenten blijkt dat 62% zich weleens overweldigd voelt door school en stage tegelijk. "Studenten hebben meer begeleiding nodig bij de start van hun stage" (Bakker, 2023). Volgens Jansen en De Vries (2022) helpt een vaste contactpersoon op de stageplek het meest. Ook blijkt dat studenten met een eigen leerdoel zich sneller thuis voelen op de werkplek. De studentenraad schrijft dat de begeleiding per opleiding erg verschilt. De resultaten van de enquête worden besproken in de lessen. Het aantal studenten met een burn-outklacht is gestegen naar 28%. Meer informatie staat op https://www.studentenwelzijn.nl.`;

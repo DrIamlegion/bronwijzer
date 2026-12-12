@@ -134,6 +134,12 @@ export function yearLabel(raw?: string): string {
 export function pageLabel(raw?: string): string {
   const page = clean(raw);
   if (!page) return '[Paginanummer]';
+  // Een webpagina heeft geen paginanummer. Dan mag je een paragraaf noemen.
+  if (/^(?:par\.?|§)\s*\d/i.test(page)) {
+    return page
+      .replace(/^(?:par\.?|§)\s*/i, 'par. ')
+      .replace(/-/g, '–');
+  }
   return /[-–,]/.test(page) ? `pp. ${page.replace(/-/g, '–')}` : `p. ${page}`;
 }
 
@@ -189,9 +195,8 @@ export function stripQuotes(value: string): string {
 /** Leest auteur en jaar terug uit een bestaande lijstregel. */
 export function citeFromPlain(plain: string): SampleSource {
   const trimmed = plain.trim();
-  const yearMatch = /\((?:19|20)\d{2}[a-z]?(?:,[^()]*)?\)|\((?:z\.d\.|s\.d\.)\)/.exec(
-    trimmed,
-  );
+  const yearMatch =
+    /\((?:19|20)\d{2}[a-z]?(?:,[^()]*)?\)|\((?:z\.d\.|s\.d\.)(?:-[a-z])?\)/.exec(trimmed);
   const authorPart = (yearMatch ? trimmed.slice(0, yearMatch.index) : trimmed).trim();
   const year = yearMatch ? yearMatch[0].slice(1, -1).split(',')[0].trim() : '';
 
@@ -223,14 +228,14 @@ export function runsToHtml(parts: Run[]): string {
 }
 
 /** Zoekt de eerste run met (jaar) en zet de letter erachter. */
-function addLetterToRuns(parts: Run[], year: string, letter: string): Run[] {
+function addLetterToRuns(parts: Run[], year: string, suffix: string): Run[] {
   let done = false;
   return parts.map((part) => {
     if (done) return part;
     const needle = `(${year})`;
     if (!part.text.includes(needle)) return part;
     done = true;
-    return { ...part, text: part.text.replace(needle, `(${year}${letter})`) };
+    return { ...part, text: part.text.replace(needle, `(${year}${suffix})`) };
   });
 }
 
@@ -260,10 +265,12 @@ export function addYearLetters<T extends { runs: Run[]; plain: string; sortKey: 
       const letter = String.fromCharCode(97 + position);
       const cite = citeFromPlain(out[entryIndex].plain);
       const year = cite.year;
+      // APA 7 schrijft bij twee bronnen zonder datum “z.d.-a” en “z.d.-b”.
+      const suffix = /^(?:z\.d\.|s\.d\.)$/i.test(year) ? `-${letter}` : letter;
       out[entryIndex] = {
         ...out[entryIndex],
-        runs: addLetterToRuns(out[entryIndex].runs, year, letter),
-        plain: out[entryIndex].plain.replace(`(${year})`, `(${year}${letter})`),
+        runs: addLetterToRuns(out[entryIndex].runs, year, suffix),
+        plain: out[entryIndex].plain.replace(`(${year})`, `(${year}${suffix})`),
       };
     });
   }

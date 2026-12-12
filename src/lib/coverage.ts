@@ -26,7 +26,7 @@ export type PartialCitation = TextCitation & { fix: string };
 /** Een haakje met een naam maar zonder jaar, zoals (Jansen). */
 export type YearlessCitation = { label: string; index: number };
 
-const YEAR_ONLY = /^(?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)$/i;
+const YEAR_ONLY = /^(?:(?:19|20)\d{2}[a-z]?|z\.d\.(?:-[a-z])?|s\.d\.(?:-[a-z])?)$/i;
 
 /** Woorden die vaak voor een auteursnaam staan, maar er niet bij horen. */
 const LEAD_IN =
@@ -157,7 +157,7 @@ function fromParentheses(text: string, list: CitationDraft[], yearless: Yearless
 function fromNarrative(text: string, list: CitationDraft[]) {
   // Een komma mag in de naam staan, zoals bij "Ministerie van Onderwijs, Cultuur en Wetenschap".
   const pattern =
-    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:(?:\s*,\s*|\s+)[\p{L}’'.-]+){0,5})\s*\(((?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)(?:,\s*(?:(?:19|20)\d{2}[a-z]?))*)/gu;
+    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:(?:\s*,\s*|\s+)[\p{L}’'.-]+){0,5})\s*\(((?:(?:19|20)\d{2}[a-z]?|z\.d\.(?:-[a-z])?|s\.d\.(?:-[a-z])?)(?:,\s*(?:(?:19|20)\d{2}[a-z]?))*)/gu;
   for (const match of text.matchAll(pattern)) {
     // Zet de cursor op de naam, niet op een woord ervoor zoals "volgens".
     const nameAt = (match.index ?? 0) + Math.max(0, match[1].indexOf(cleanName(match[1])));
@@ -348,6 +348,8 @@ function listIssuesOf(identities: Identity[]): string[] {
   const issues: string[] = [];
   for (const bucket of groups.values()) {
     if (bucket.length < 2) continue;
+    // Twee bronnen zonder datum hebben al z.d.-a en z.d.-b. Dan is er geen fout meer.
+    if (bucket.every((item) => /^(?:z\.d\.|s\.d\.)-[a-z]$/i.test(item.year))) continue;
     const name = bucket[0].surnames[0] ?? bucket[0].entry.sortKey;
     const year = bucket[0].year || 'z.d.';
     const duplicate = new Set(bucket.map((item) => item.entry.plain)).size < bucket.length;

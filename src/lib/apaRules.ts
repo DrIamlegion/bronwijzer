@@ -43,6 +43,18 @@ export function apaRule(kind: Advice['kind'], context: RuleContext): ApaRule {
         wrong: 'Zie https://www.example.nl/onderzoek.',
         right: `Volgens ${name} (${year}) blijkt dit.`,
       };
+    case 'period':
+      return {
+        rule: 'De punt hoort na de bronvermelding. Anders lijkt de verwijzing een losse zin.',
+        wrong: `De school is verantwoordelijk voor de begeleiding. (${name}, ${year})`,
+        right: `De school is verantwoordelijk voor de begeleiding (${name}, ${year}).`,
+      };
+    case 'ampersand':
+      return {
+        rule: 'In de lopende tekst schrijf je “en”. Gebruik “&” alleen tussen haakjes bij de bron.',
+        wrong: `${name} & De Vries (${year}) schrijven dit.`,
+        right: `${name} en De Vries (${year}) schrijven dit.`,
+      };
     case 'claim':
       return {
         rule: 'Een feit of cijfer van iemand anders krijgt altijd een bron. Zo kan de lezer het controleren.',

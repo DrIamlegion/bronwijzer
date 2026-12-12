@@ -1034,6 +1034,18 @@ button {
   line-height: 1.65;
 }
 
+.advice-tip {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid #e0c37a;
+  border-left: 3px solid var(--claim);
+  border-radius: 8px;
+  background: #fbf7ea;
+  color: #4c3a12;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
 .advice-block {
   margin-top: 11px;
   padding-top: 10px;

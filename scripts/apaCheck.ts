@@ -27,6 +27,7 @@ import {
   yearLabel,
 } from '../src/lib/apa';
 import { checkEntry } from '../src/lib/entryCheck';
+import { analyse } from '../src/lib/analyze';
 import { importData, parseApaLine, parseBibtex, parseRis } from '../src/lib/import';
 import type { ListEntry } from '../src/lib/types';
 
@@ -163,6 +164,28 @@ check(
   otherAuthor.every((item) => !/20\d{2}[ab]/.test(item.plain)),
 );
 
+const noDateEntries = addYearLetters([
+  entry('Jansen, J. (z.d.). Tweede stuk. Boom.', 'Jansen'),
+  entry('Jansen, J. (z.d.). Eerste stuk. Boom.', 'Jansen'),
+]);
+const noDateFirst = noDateEntries.find((item) => item.plain.includes('Eerste stuk'));
+const noDateSecond = noDateEntries.find((item) => item.plain.includes('Tweede stuk'));
+check(
+  'twee bronnen zonder datum krijgen z.d.-a en z.d.-b',
+  Boolean(noDateFirst?.plain.includes('(z.d.-a)') && noDateSecond?.plain.includes('(z.d.-b)')),
+  noDateEntries.map((item) => item.plain).join(' | '),
+);
+check(
+  'z.d. krijgt een koppelteken, geen z.d.a',
+  !noDateEntries.some((item) => /\(z\.d\.[ab]\)/.test(item.plain)),
+);
+check(
+  'de letter staat ook in de runs van z.d.',
+  noDateEntries.every((item) => item.runs.map((part) => part.text).join('') === item.plain),
+);
+const noDateEntry = entry('Jansen, J. (z.d.-a). Eerste stuk. Boom.', 'Jansen');
+check('z.d.-a is een geldig jaar voor checkEntry', checkEntry(noDateEntry).ok);
+
 const withItalic = entry('Jansen, J. (2025). Eerste stuk. Boom.', 'Jansen', 'Eerste stuk');
 const italicLettered = addYearLetters([withItalic, entry('Jansen, J. (2025). Tweede stuk. Boom.', 'Jansen', 'Tweede stuk')]);
 check(
@@ -186,6 +209,13 @@ equal('z.d. in de verwijzing', empty.parenthetical, '([Auteur], z.d., [Paginanum
 equal('paginanummer als placeholder', pageLabel(''), '[Paginanummer]');
 equal('paginabereik krijgt pp. en een streepje', pageLabel('12-14'), 'pp. 12–14');
 equal('een pagina krijgt p.', pageLabel('7'), 'p. 7');
+equal('een paragraaf krijgt par.', pageLabel('par 2'), 'par. 2');
+equal(
+  'paragraaf in de verwijzing',
+  sampleCitation({ author: 'Jansen, J.', year: '2025', title: 'Titel', page: 'par. 1' })
+    .parenthetical,
+  '(Jansen, 2025, par. 1)',
+);
 
 const filled = sampleCitation({
   author: 'De Vries, J.; Jansen, P.',
@@ -233,6 +263,39 @@ equal('auteur uit een bestaande regel', existing.author, 'De Vries, J.; Jansen, 
 equal('jaar uit een bestaande regel', existing.year, '2024');
 const noDate = citeFromPlain('Jansen, J. (z.d.). Samenwerken aan beleid. Boom.');
 equal('z.d. uit een bestaande regel', noDate.year, 'z.d.');
+
+/* ----------------------- Blokcitaat en punt vóór bron --------------------- */
+
+const fortyWords = Array.from({ length: 40 }, (_, index) => `woord${index + 1}`).join(' ');
+const thirtyNineWords = Array.from({ length: 39 }, (_, index) => `woord${index + 1}`).join(' ');
+const longQuote = analyse(`“${fortyWords}” (Jansen, 2020).`);
+check(
+  'citaat van 40 woorden krijgt de blokcitaat-tip',
+  longQuote.advices.some((advice) => advice.blockQuote === true),
+  JSON.stringify(longQuote.advices.map((advice) => advice.kind)),
+);
+const shortQuote = analyse(`“${thirtyNineWords}” (Jansen, 2020).`);
+check(
+  'citaat van 39 woorden krijgt geen blokcitaat-tip',
+  !shortQuote.advices.some((advice) => advice.blockQuote),
+);
+
+const periodText =
+  'De school is verantwoordelijk voor de begeleiding van studenten. (Jansen, 2021)';
+const periodAdvices = analyse(periodText).advices;
+check(
+  'punt vóór de haakjes geeft een melding',
+  periodAdvices.some((advice) => advice.kind === 'period'),
+  JSON.stringify(periodAdvices.map((advice) => advice.kind)),
+);
+const goodPeriod = analyse(
+  'De school is verantwoordelijk voor de begeleiding van studenten (Jansen, 2021).',
+).advices;
+check(
+  'punt na de haakjes geeft geen melding',
+  !goodPeriod.some((advice) => advice.kind === 'period'),
+  JSON.stringify(goodPeriod.map((advice) => advice.kind)),
+);
 
 /* ------------------------- Controle per lijstregel ----------------------- */
 

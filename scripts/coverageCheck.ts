@@ -339,6 +339,14 @@ const CASES: Case[] = [
     shows: 'staat twee keer in je lijst',
   },
   {
+    name: 'twee bronnen zonder datum met z.d.-a en z.d.-b',
+    text: 'Jansen (z.d.-a) schrijft dit. Jansen (z.d.-b) schrijft dat.',
+    list: ['Jansen, J. (z.d.-a). Eerste stuk.', 'Jansen, J. (z.d.-b). Tweede stuk.'],
+    left: 0,
+    right: 0,
+    citations: 2,
+  },
+  {
     name: 'organisatie met afkorting tussen haakjes',
     text: 'Volgens het Centraal Bureau voor de Statistiek (CBS, 2024) groeit het gebruik. De cijfers van het CBS (2024) bevestigen dat.',
     list: ['Centraal Bureau voor de Statistiek (CBS). (2024). Internetgebruik jongeren. CBS.'],
