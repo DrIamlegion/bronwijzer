@@ -1,57 +1,5 @@
 import type { Analysis } from './analyze';
 
-export type AiProvider = 'gemini' | 'openrouter';
-
-export type AiSettings = { provider: AiProvider; key: string };
-
-const STORAGE_KEY = 'bronwijzer-ai-sleutel';
-
-const MODELS: Record<AiProvider, string> = {
-  gemini: 'gemini-2.5-flash',
-  openrouter: 'meta-llama/llama-3.3-70b-instruct:free',
-};
-
-export function loadAi(): AiSettings | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<AiSettings>;
-    if (
-      (parsed.provider === 'gemini' || parsed.provider === 'openrouter') &&
-      typeof parsed.key === 'string' &&
-      parsed.key.trim().length > 0
-    ) {
-      return { provider: parsed.provider, key: parsed.key.trim() };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveAi(settings: AiSettings) {
-  try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ provider: settings.provider, key: settings.key.trim() }),
-    );
-  } catch {
-    // Opslag kan geblokkeerd zijn; de analyse blijft dan gewoon werken.
-  }
-}
-
-export function clearAi() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Niets aan de hand.
-  }
-}
-
-export function providerLabel(provider: AiProvider): string {
-  return provider === 'gemini' ? 'Google Gemini' : 'OpenRouter';
-}
-
 /* --------------------------- Slimme analyse ---------------------------- */
 
 export type Insight = {
@@ -61,9 +9,48 @@ export type Insight = {
   example?: string;
 };
 
+export type Starter = { label: string; text: string };
+
 function wordCount(value: string): number {
   return (value.match(/[\p{L}\p{N}’'-]+/gu) ?? []).length;
 }
+
+/**
+ * Twee invulbare zinsstarters waarmee een student een zin in eigen woorden
+ * kan navertellen. De placeholders vul je zelf in.
+ */
+export function paraphraseStarters(): Starter[] {
+  return [
+    { label: 'Begin met de auteur', text: 'Volgens [Auteur] ([Jaar]) blijkt dat …' },
+    {
+      label: 'Vertel het in je eigen woorden',
+      text: 'In de praktijk komt dit erop neer dat … ([Auteur], [Jaar]).',
+    },
+  ];
+}
+
+/** Kant-en-klare prompt voor de AI-chat die de student zelf al gebruikt. */
+export function paraphrasePrompt(sentence: string): string {
+  return `Je bent een schrijfcoach voor een eerstejaars hbo-student. Help mij deze zin in mijn eigen woorden te zeggen, met een APA 7-verwijzing.
+
+Zin uit mijn verslag:
+"${sentence.trim()}"
+
+Geef kort:
+1. een parafrase in één of twee zinnen, in eenvoudig Nederlands;
+2. de verwijzing voor in de tekst, met [Auteur] en [Jaar] als placeholders;
+3. één tip om plagiaat te voorkomen.
+
+Verzin geen bronnen, auteurs of jaartallen. Verander mijn zin niet, geef alleen een voorstel.`;
+}
+
+/** Signaalwoorden en cijfers die bijna altijd een bron nodig hebben. */
+const SOURCE_SIGNAL =
+  /\b(?:onderzoek|onderzoekers|studie|rapport|cijfers|blijkt|blijken|volgens|concludeert|concludeerden|toont aan|aantoont|wijst uit|wees uit|percentage|procent)\b|\b(?:19|20)\d{2}\b|\d+\s?(?:%|procent)/i;
+
+/** Formele woorden die vaak uit een brontekst komen. */
+const FORMAL =
+  /\b(?:derhalve|tevens|alsmede|teneinde|dient|dienen|met betrekking tot|in het kader van|ten behoeve van|wordt geacht|zulks|hierbij|als volgt)\b/i;
 
 /** Analyse en schrijftips die altijd werken, zonder sleutel en zonder internet. */
 export function localInsights(analysis: Analysis, text: string): Insight[] {
@@ -90,6 +77,46 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
       ],
     },
   ];
+
+  // Signaalwoorden: zinnen die bijna altijd uit een bron komen.
+  const signals = sentences.filter((sentence) => SOURCE_SIGNAL.test(sentence.text));
+  if (signals.length > 0) {
+    insights.push({
+      title: 'Zinnen met een bron-signaal',
+      body: `${signals.length} ${
+        signals.length === 1 ? 'zin noemt' : 'zinnen noemen'
+      } een onderzoek, een cijfer, een jaartal of een signaalwoord als ‘volgens’ of ‘blijkt uit’. Daar hoort bijna altijd een verwijzing bij.`,
+      items: signals
+        .slice(0, 3)
+        .map((sentence) => `“${sentence.text.slice(0, 95)}${sentence.text.length > 95 ? '…' : ''}”`),
+    });
+  }
+
+  // Formele of gekopieerde zinnen zonder aanhalingstekens.
+  const copied = sentences.filter(
+    (sentence) =>
+      !/[“”"]/.test(sentence.text) &&
+      (FORMAL.test(sentence.text) || wordCount(sentence.text) >= 26),
+  );
+  insights.push({
+    title: 'Klinkt deze zin als de bron?',
+    body:
+      copied.length === 0
+        ? 'Geen zinnen die verdacht veel op een brontekst lijken. Je schrijft duidelijk in je eigen woorden.'
+        : `Lijkt een van deze ${copied.length} ${
+            copied.length === 1 ? 'zinnen' : 'zinnen'
+          } erg op de brontekst? Zet hem tussen aanhalingstekens of herschrijf hem in eigen woorden.`,
+    items: copied
+      .slice(0, 2)
+      .map((sentence) => `“${sentence.text.slice(0, 95)}${sentence.text.length > 95 ? '…' : ''}”`),
+  });
+
+  // Twee kant-en-klare zinsstarters.
+  insights.push({
+    title: 'Begin je zin zo',
+    body: 'Twee invulbare startzinnen. Vul [Auteur] en [Jaar] in met de bron die je gebruikt.',
+    items: paraphraseStarters().map((starter) => `${starter.text}`),
+  });
 
   const lengths = sentences.map((sentence) => wordCount(sentence.text));
   const average = Math.round(lengths.reduce((sum, value) => sum + value, 0) / (lengths.length || 1));
@@ -194,104 +221,4 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
   });
 
   return insights;
-}
-
-/* ------------------------------- AI-call -------------------------------- */
-
-function sentenceText(analysis: Analysis, id: number): string {
-  for (const paragraph of analysis.paragraphs) {
-    const match = paragraph.sentences.find((sentence) => sentence.id === id);
-    if (match) return match.text;
-  }
-  return '';
-}
-
-function buildPrompt(analysis: Analysis, text: string): string {
-  const points = analysis.advices
-    .slice(0, 8)
-    .map((advice) => `- ${sentenceText(analysis, advice.sentenceId)}`)
-    .join('\n');
-
-  return `Je bent een schrijfcoach voor Nederlandse studenten. Je helpt met APA 7-bronvermelding en helder schrijven.
-
-Geef maximaal 7 korte verbeterpunten voor de tekst hieronder.
-Noem per punt kort de zin en wat de schrijver kan doen.
-Verzin nooit bronnen, auteurs of jaartallen. Verander de tekst niet, geef alleen advies.
-Antwoord in het Nederlands, per punt op een nieuwe regel, zonder markdown of opsommingstekens.
-
-Zinnen waar mogelijk een bron ontbreekt:
-${points || '(geen)'}
-
-Tekst:
-${text.slice(0, 6000)}`;
-}
-
-async function readFailure(response: Response): Promise<string> {
-  if (response.status === 400) {
-    return 'De AI-dienst wees het verzoek af. Controleer je sleutel en probeer het opnieuw.';
-  }
-  if (response.status === 401 || response.status === 403) {
-    return 'De sleutel werkt niet of heeft geen toegang. Controleer de sleutel bij je AI-provider.';
-  }
-  if (response.status === 429) {
-    return 'De AI-dienst gaf te veel verzoeken. Wacht even en probeer opnieuw.';
-  }
-  if (response.status === 404) {
-    return 'Het gekozen AI-model is niet beschikbaar. Kies de andere provider.';
-  }
-  return `De AI-dienst gaf een fout (${response.status}). Probeer het later opnieuw.`;
-}
-
-export async function askAi(settings: AiSettings, analysis: Analysis): Promise<string> {
-  const text = analysis.paragraphs
-    .flatMap((paragraph) => paragraph.sentences.map((sentence) => sentence.text))
-    .join(' ');
-  const prompt = buildPrompt(analysis, text);
-
-  if (settings.provider === 'gemini') {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODELS.gemini}:generateContent?key=${encodeURIComponent(
-        settings.key,
-      )}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 900 },
-        }),
-      },
-    );
-    if (!response.ok) throw new Error(await readFailure(response));
-    const data = (await response.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const reply = data.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? '')
-      .join('')
-      .trim();
-    if (!reply) throw new Error('De AI gaf geen antwoord. Probeer het opnieuw.');
-    return reply;
-  }
-
-  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${settings.key}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: MODELS.openrouter,
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 900,
-      temperature: 0.4,
-    }),
-  });
-  if (!response.ok) throw new Error(await readFailure(response));
-  const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const reply = data.choices?.[0]?.message?.content?.trim();
-  if (!reply) throw new Error('De AI gaf geen antwoord. Probeer het opnieuw.');
-  return reply;
 }
