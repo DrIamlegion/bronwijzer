@@ -99,6 +99,20 @@ export function authorBlockDot(authors: Author[]): string {
   return endDot(authorBlock(authors));
 }
 
+/**
+ * Naam uit de tekst ("Jansen & De Vries") als auteursveld, met een placeholder
+ * voor de voorletters. Zo is een voorbeeldregel nooit stilletjes fout.
+ */
+export function authorField(name: string): string {
+  const parts = name
+    .split(/\s*(?:&|\ben\b)\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return (parts.length > 0 ? parts : [name.trim()])
+    .map((part) => `${part}, [voorletters]`)
+    .join('; ');
+}
+
 /** Naam zoals die in de lopende tekst staat. */
 export function inTextNames(authors: Author[], narrative = false): string {
   if (authors.length === 0) return '[Auteur]';
