@@ -3094,3 +3094,10 @@ html.is-reading .copyblock-hint {
     padding: 6px 10px 6px 6px;
   }
 }
+
+/* Op een smal scherm is de leesmodus-knop belangrijk; de read-only-pill wijkt. */
+@media (max-width: 640px) {
+  .topbar-actions .pill--ro {
+    display: none;
+  }
+}

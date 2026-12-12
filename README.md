@@ -27,6 +27,8 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   literatuurlijst in het document onder een kop als ‘Literatuurlijst’, dan telt alleen de tekst
   daarboven; de lijstregels zelf worden niet als verwijzing gelezen. Breekt een verwijzing over
   een pagina-einde, dan telt de kop- of voettekst ertussen niet mee als naam.
+- **Leesmodus** — de knop rechtsboven zet de tekst groter (18 px, op mobiel 17 px), met meer
+  ruimte tussen de regels en duidelijkere voorbeeldblokken. De keuze blijft in je browser bewaard.
 - **Spiekbrief voor beginners** — bovenaan de pagina een uitklapbaar blok met de drie gouden
   regels: wanneer een bron, hoe je plagiaat voorkomt en de twee plekken van een bron.
 - **Uitleg** — een korte pagina over de kleuren, letterlijk overnemen of in eigen woorden, de
