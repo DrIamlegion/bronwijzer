@@ -46,10 +46,23 @@ const ABBREVIATION = /^[^a-z]+$/;
 const REFERENCE_HEADING =
   /^\s*(?:\d+\.?\s*)?(literatuurlijst|bibliografie|referenties|bronnen|bronnenlijst)\s*:?\s*$/i;
 
+/** Dezelfde kop midden in een regel, zoals bij tekst uit een pdf. */
+const REFERENCE_HEADING_INLINE = /\b(literatuurlijst|bibliografie|referenties|bronnenlijst)\b/gi;
+
 function bodyOf(text: string): string {
   const lines = text.split('\n');
   const start = lines.findIndex((line) => REFERENCE_HEADING.test(line));
-  return start === -1 ? text : lines.slice(0, start).join('\n');
+  if (start !== -1) return lines.slice(0, start).join('\n');
+
+  // Uit een pdf komt een pagina als één lange regel. Knip bij de kop als er
+  // daarna echte lijstregels met jaartallen volgen.
+  let cut = -1;
+  for (const match of text.matchAll(REFERENCE_HEADING_INLINE)) {
+    const rest = text.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + 700);
+    const years = rest.match(/\((?:19|20)\d{2}[a-z]?\)/g) ?? [];
+    if (years.length >= 2) cut = match.index ?? cut;
+  }
+  return cut > 0 ? text.slice(0, cut) : text;
 }
 
 export function fold(value: string): string {
