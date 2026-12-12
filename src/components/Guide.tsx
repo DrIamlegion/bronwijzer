@@ -138,8 +138,9 @@ export function Guide() {
             webadres gaat naar dezelfde diensten.
           </li>
           <li>
-            Vraag je AI om verbeterpunten, dan gaat je tekst naar de AI-dienst die je zelf kiest. Je
-            sleutel blijft in je browser.
+            De schrijfhulp werkt volledig in je browser en heeft geen sleutel nodig. Klik je op
+            ‘Kopieer prompt voor je eigen AI-chat’, dan gaat er niets weg tot je de prompt zelf in
+            ChatGPT, Copilot of Gemini plakt.
           </li>
           <li>
             Je literatuurlijst wordt in deze browser bewaard, zodat hij niet verdwijnt bij een
