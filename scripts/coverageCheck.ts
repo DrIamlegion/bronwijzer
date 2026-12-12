@@ -252,6 +252,27 @@ const CASES: Case[] = [
     yearless: 1,
   },
   {
+    name: 'afkorting zonder jaar: SPSS',
+    text: 'Ik analyseerde de data (SPSS).',
+    list: [],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'afkorting zonder jaar: AI',
+    text: 'Dit is populair (AI).',
+    list: [],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'afkorting zonder jaar: CBS',
+    text: 'De cijfers dalen (CBS).',
+    list: [],
+    left: 0,
+    right: 0,
+  },
+  {
     name: 'haakje dat geen naam is',
     text: 'Zie de tabel hierboven (zie ook de bijlage).',
     list: [],
