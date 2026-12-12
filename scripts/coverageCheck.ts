@@ -244,6 +244,14 @@ const CASES: Case[] = [
     shows: 'Jansen',
   },
   {
+    name: 'haakje zonder jaar dekt de lijstregel',
+    text: 'Dit blijkt uit onderzoek (Jansen).',
+    list: ['Jansen, J. (2020). Eerste stuk.'],
+    left: 0,
+    right: 0,
+    yearless: 1,
+  },
+  {
     name: 'haakje dat geen naam is',
     text: 'Zie de tabel hierboven (zie ook de bijlage).',
     list: [],
