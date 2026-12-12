@@ -132,6 +132,21 @@ const PASSIVE_CASES: { text: string; passive: boolean; note?: string }[] = [
     note: '“gedaan” eindigt op -n.',
   },
   {
+    text: 'In de lessen worden de resultaten besproken.',
+    passive: true,
+    note: 'Het deelwoord staat drie woorden verder.',
+  },
+  {
+    text: 'Het rapport werd door twee studenten gemaakt.',
+    passive: true,
+    note: 'Het deelwoord staat vier woorden verder.',
+  },
+  {
+    text: 'Het wordt een lange dag in de klas.',
+    passive: false,
+    note: 'Tot vijf woorden verder staat geen deelwoord.',
+  },
+  {
     text: 'De student wordt later dokter.',
     passive: false,
     note: '“dokter” is geen voltooid deelwoord.',

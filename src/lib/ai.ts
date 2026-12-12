@@ -68,21 +68,26 @@ const NOT_PARTICIPLE = /^(?:bekend|beroemd|gezond|geliefd|gewoon|verkeerd|verleg
 /** Voltooid deelwoord: met ge-, be-, ver-, ont-, her- of er-, en op t, d of n. */
 const PARTICIPLE = /^(?:(?:ge|be|ver|ont|her|er)\w{2,}|\w*ge\w{2,})[tdn]$/i;
 
+/** Vormen van “worden” die op een voltooid deelwoord kunnen wijzen. */
+const AUXILIARY = /^(?:wordt|worden|werd|werden)$/i;
+
+/** Hoeveel woorden na “worden” we bekijken. */
+const LOOK_AHEAD = 5;
+
 /**
  * Staat de zin in de lijdende vorm: wordt/werden + voltooid deelwoord?
- * “Worden besproken” telt mee, “wordt dokter” niet. “Wordt een” en “wordt het”
- * tellen ook niet mee, want die woorden zijn geen deelwoord.
+ * We kijken tot vijf woorden verder, zodat “In de lessen worden de resultaten
+ * besproken” ook telt. “Wordt dokter” of “wordt het” telt niet mee, want daar
+ * staat geen deelwoord.
  */
 export function hasPassiveVoice(text: string): boolean {
   const words = text.split(/[^\p{L}]+/u).filter(Boolean);
-  for (let index = 1; index < words.length; index += 1) {
-    const word = words[index];
-    if (
-      /^(?:wordt|worden|werd|werden)$/i.test(words[index - 1]) &&
-      PARTICIPLE.test(word) &&
-      !NOT_PARTICIPLE.test(word)
-    ) {
-      return true;
+  for (let index = 0; index < words.length; index += 1) {
+    if (!AUXILIARY.test(words[index])) continue;
+    const end = Math.min(words.length, index + 1 + LOOK_AHEAD);
+    for (let next = index + 1; next < end; next += 1) {
+      const word = words[next];
+      if (PARTICIPLE.test(word) && !NOT_PARTICIPLE.test(word)) return true;
     }
   }
   return false;
