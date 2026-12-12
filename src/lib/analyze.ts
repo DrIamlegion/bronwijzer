@@ -7,6 +7,8 @@ export type SentenceKind =
   | 'url'
   | 'period'
   | 'ampersand'
+  | 'enInside'
+  | 'firstnames'
   | 'ok';
 
 /** Drie kleurgroepen: actie nodig, bron aanbevolen, compleet. */
@@ -19,6 +21,8 @@ export function groupOf(kind: SentenceKind): KindGroup | null {
     case 'url':
     case 'period':
     case 'ampersand':
+    case 'enInside':
+    case 'firstnames':
       return 'action';
     case 'claim':
     case 'paraphrase':
@@ -54,6 +58,10 @@ export type Advice = {
   periodBeforeCitation?: boolean;
   /** Een & tussen twee namen buiten haakjes. */
   ampersand?: boolean;
+  /** “en” tussen twee auteurs binnen haakjes. */
+  enInside?: boolean;
+  /** Uitgeschreven voornamen in een verwijzing. */
+  firstNames?: boolean;
 };
 
 export type Paragraph = { sentences: Sentence[] };
@@ -77,6 +85,26 @@ const PERIOD_BEFORE_CITATION = /[.!?]\s+\([^()]*(?:19|20)\d{2}[a-z]?[^()]*\)/;
 /** “Jansen & De Vries” buiten haakjes. */
 const AMPERSAND_NAME =
   /\p{Lu}[\p{L}’'.-]*(?:\s+et\s+al\.?)?\s*&\s*\p{Lu}[\p{L}’'.-]*/u;
+/** “(Jansen en De Vries, 2021)”: binnen haakjes hoort een &. */
+const EN_INSIDE =
+  /\([^()]*\p{Lu}[\p{L}’'.-]*\s+en\s+\p{Lu}[\p{L}’'.-]*[^()]*(?:19|20)\d{2}[a-z]?[^()]*\)/u;
+/** Organisaties noemen we geen persoon met een voornaam. */
+const ORG_WORD =
+  /(?:bureau|ministerie|instituut|raad|stichting|vereniging|universiteit|hogeschool|centrum|dienst|commissie|organisatie|planbureau|autoriteit|academie|school|gemeente|provincie|overheid)/i;
+const NAME_PARTICLES = new Set([
+  'van',
+  'der',
+  'den',
+  'de',
+  'von',
+  'la',
+  'le',
+  'du',
+  'di',
+  'da',
+  'ter',
+  'ten',
+]);
 
 const CLAIM_SIGNALS =
   /\b(?:onderzoek|onderzoekers|rapport|cijfers| statistiek|blijkt|concludeert|concluderen|aantoont|aangetoond|toont aan|gemiddeld|procent|per jaar|per maand|in \d{4}|sinds \d{4})\b/i;
@@ -99,6 +127,43 @@ function quotedWordCount(sentence: string): number {
 /** Tekst zonder de stukken tussen haakjes. */
 function outsideParentheses(sentence: string): string {
   return sentence.replace(/\([^()]*\)/g, ' ');
+}
+
+/** Lijkt dit deel van een verwijzing op een volledige persoonsnaam? */
+function looksLikeFullName(value: string): boolean {
+  const clean = value.replace(/[\s,;]+$/g, '').trim();
+  if (!clean || ORG_WORD.test(clean)) return false;
+  const words = clean.split(/\s+/).filter(Boolean);
+  const capitals = words.filter((word) => /^\p{Lu}/u.test(word)).length;
+  // “Jan Pieter van Oudenhoven” heeft drie hoofdletters.
+  if (capitals >= 3) return true;
+  // “Karen van der Zee”: een tussenvoegsel met een hoofdletter ervoor en erna.
+  return words.some(
+    (word, index) =>
+      index > 0 &&
+      index < words.length - 1 &&
+      NAME_PARTICLES.has(word.toLowerCase()) &&
+      /^\p{Lu}/u.test(words[index + 1]) &&
+      // “Van der Zee” is een achternaam. “Karen van der Zee” heeft een voornaam.
+      words
+        .slice(0, index)
+        .some(
+          (before) =>
+            /^\p{Lu}/u.test(before) && !NAME_PARTICLES.has(before.toLowerCase()),
+        ),
+  );
+}
+
+/** Staan er voornamen in een verwijzing tussen haakjes? */
+function hasFirstNames(sentence: string): boolean {
+  for (const match of sentence.matchAll(/\(([^()]*(?:19|20)\d{2}[a-z]?[^()]*)\)/g)) {
+    const beforeYear = match[1].slice(0, match[1].search(/(?:19|20)\d{2}/));
+    const names = beforeYear.replace(/[\s,]+$/g, '').trim();
+    if (!names) continue;
+    const parts = names.split(/;|\ben\b|&/);
+    if (parts.some((part) => looksLikeFullName(part))) return true;
+  }
+  return false;
 }
 
 export function splitSentences(paragraph: string): string[] {
@@ -170,6 +235,8 @@ export function analyse(text: string): Analysis {
               blockQuote: verdict.blockQuote,
               periodBeforeCitation: verdict.periodBeforeCitation,
               ampersand: verdict.ampersand,
+              enInside: verdict.enInside,
+              firstNames: verdict.firstNames,
             });
           } else if (CITATION_PAREN.test(sentenceText) || CITATION_NARR.test(sentenceText)) {
             sentence.kind = 'ok';
@@ -212,6 +279,8 @@ type Verdict = {
   blockQuote?: boolean;
   periodBeforeCitation?: boolean;
   ampersand?: boolean;
+  enInside?: boolean;
+  firstNames?: boolean;
 };
 
 function judge(sentence: string): Verdict | null {
@@ -223,6 +292,8 @@ function judge(sentence: string): Verdict | null {
   const blockQuote = isQuote && quotedWordCount(sentence) >= 40;
   const periodBeforeCitation = hasCitation && PERIOD_BEFORE_CITATION.test(sentence);
   const ampersand = AMPERSAND_NAME.test(outsideParentheses(sentence));
+  const enInside = EN_INSIDE.test(sentence);
+  const firstNames = hasFirstNames(sentence);
 
   if (isQuote && !hasCitation) {
     return {
@@ -237,6 +308,8 @@ function judge(sentence: string): Verdict | null {
       blockQuote,
       periodBeforeCitation,
       ampersand,
+      enInside,
+      firstNames,
     };
   }
 
@@ -266,6 +339,44 @@ function judge(sentence: string): Verdict | null {
       blockQuote,
       periodBeforeCitation,
       ampersand,
+      enInside,
+      firstNames,
+    };
+  }
+
+  if (enInside) {
+    return {
+      kind: 'enInside',
+      group: 'action',
+      badge: '‘en’ tussen haakjes',
+      reason:
+        'In een verwijzing tussen haakjes schrijf je “&” tussen twee auteurs, niet “en”. In de lopende tekst is het juist andersom.',
+      hint: 'Goed: (Jansen & De Vries, 2021). In de lopende tekst: Jansen en De Vries (2021).',
+      severity: 91,
+      hasCitation: true,
+      blockQuote,
+      periodBeforeCitation,
+      ampersand,
+      enInside: true,
+      firstNames,
+    };
+  }
+
+  if (firstNames) {
+    return {
+      kind: 'firstnames',
+      group: 'action',
+      badge: 'Voornamen in de verwijzing',
+      reason:
+        'In de tekst noem je alleen de achternaam van de auteur. Voornamen horen niet in de verwijzing.',
+      hint: 'Goed: (Van Oudenhoven, 2019). Niet: (Jan Pieter van Oudenhoven, 2019).',
+      severity: 87,
+      hasCitation: true,
+      blockQuote,
+      periodBeforeCitation,
+      ampersand,
+      enInside: false,
+      firstNames: true,
     };
   }
 
@@ -282,6 +393,8 @@ function judge(sentence: string): Verdict | null {
       blockQuote,
       periodBeforeCitation: true,
       ampersand,
+      enInside,
+      firstNames,
     };
   }
 
@@ -298,6 +411,8 @@ function judge(sentence: string): Verdict | null {
       blockQuote,
       periodBeforeCitation: false,
       ampersand: true,
+      enInside,
+      firstNames,
     };
   }
 
@@ -380,12 +495,14 @@ export const PRACTICE_TEXT = `De studenten van de opleiding Pedagogiek werken va
 
 Volgens de website van de opleiding is een diverse groep sterker in het bedenken van oplossingen. (Werken aan diversiteit, 2019)
 
-Op de website van de opleiding staat: "Een divers team bedenkt meer oplossingen en durft eerder kritische vragen te stellen" (Van Oudenhoven & Van der Zee, 2019).
+In het boek staat: "Samenwerken vraagt om duidelijke afspraken en een vaste contactpersoon" (Van Oudenhoven & Van der Zee, 2019).
 
-Jan Pieter van Oudenhoven en Karen van der Zee (2019) schrijven dat studenten elkaar beter begrijpen als zij verschillende achtergronden kennen.
+Uit eerder onderzoek blijkt dat studenten meer leren van elkaar (Van Oudenhoven & Van der Zee).
+
+Volgens de theorie over diversiteit (Jan Pieter van Oudenhoven en Karen van der Zee, 2019) begrijpen studenten elkaar beter.
 
 Literatuurlijst
 
-Jansen, J. (2024). Samenwerken aan beleid Boom.`;
+Jansen, J. (2024). Samenwerken aan beleid Boom. Opgehaald van de website van de uitgever.`;
 
 export const SAMPLE_TEXT = `Steeds meer hbo-studenten hebben last van stress tijdens hun stage. Uit een enquête onder 1200 studenten blijkt dat 62% zich weleens overweldigd voelt door school en stage tegelijk. "Studenten hebben meer begeleiding nodig bij de start van hun stage" (Bakker, 2023). Volgens Jansen en De Vries (2022) helpt een vaste contactpersoon op de stageplek het meest. Ook blijkt dat studenten met een eigen leerdoel zich sneller thuis voelen op de werkplek. De studentenraad schrijft dat de begeleiding per opleiding erg verschilt. De resultaten van de enquête worden besproken in de lessen. Het aantal studenten met een burn-outklacht is gestegen naar 28%. Meer informatie staat op https://www.studentenwelzijn.nl.`;

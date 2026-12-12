@@ -119,6 +119,13 @@ export function checkEntry(entry: ListEntry): EntryCheck {
     );
   }
 
+  // “Opgehaald van” komt uit APA 6. APA 7 gebruikt een raadpleegdatum of de URL zelf.
+  if (/opgehaald\s+van/i.test(plain)) {
+    problems.push(
+      '“Opgehaald van” is APA 6. Gebruik in APA 7 “Geraadpleegd op [datum], van [URL]” of zet de URL direct neer.',
+    );
+  }
+
   // Bron die bij het type hoort.
   if (kind === 'web' || kind === 'media') {
     if (!has('url') && !hasLink(plain)) {

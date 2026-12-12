@@ -55,7 +55,11 @@ export function buildControlSummary({
                 ? 'Punt vóór de bronvermelding'
                 : advice.kind === 'ampersand'
                   ? '& buiten haakjes'
-                  : 'Parafrase zonder bron';
+                  : advice.kind === 'enInside'
+                    ? '‘en’ tussen haakjes'
+                    : advice.kind === 'firstnames'
+                      ? 'Voornamen in de verwijzing'
+                      : 'Parafrase zonder bron';
     kinds.set(label, (kinds.get(label) ?? 0) + 1);
   }
 

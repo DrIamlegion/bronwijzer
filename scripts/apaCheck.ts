@@ -297,6 +297,40 @@ check(
   JSON.stringify(goodPeriod.map((advice) => advice.kind)),
 );
 
+const enInside = analyse('Dit blijkt uit onderzoek (Jansen en De Vries, 2021).').advices;
+check(
+  '“en” tussen haakjes geeft een melding',
+  enInside.some((advice) => advice.kind === 'enInside'),
+  JSON.stringify(enInside.map((advice) => advice.kind)),
+);
+const enOutside = analyse('Jansen en De Vries (2021) schrijven dit.').advices;
+check(
+  '“en” in de lopende tekst geeft geen melding',
+  !enOutside.some((advice) => advice.kind === 'enInside'),
+  JSON.stringify(enOutside.map((advice) => advice.kind)),
+);
+
+const firstNames = analyse(
+  'Dit blijkt uit eerder onderzoek (Jan Pieter van Oudenhoven, 2019).',
+).advices;
+check(
+  'voornamen in de verwijzing geven een melding',
+  firstNames.some((advice) => advice.kind === 'firstnames'),
+  JSON.stringify(firstNames.map((advice) => advice.kind)),
+);
+const surnameOnly = analyse('Dit blijkt uit eerder onderzoek (Van Oudenhoven, 2019).').advices;
+check(
+  'alleen de achternaam geeft geen melding',
+  !surnameOnly.some((advice) => advice.kind === 'firstnames'),
+  JSON.stringify(surnameOnly.map((advice) => advice.kind)),
+);
+const particleSurname = analyse('Dit blijkt uit eerder onderzoek (Van der Zee, 2019).').advices;
+check(
+  '“Van der Zee” telt niet als voornaam',
+  !particleSurname.some((advice) => advice.kind === 'firstnames'),
+  JSON.stringify(particleSurname.map((advice) => advice.kind)),
+);
+
 /* ------------------------- Controle per lijstregel ----------------------- */
 
 function problemsOf(plain: string, origin: string): string[] {
@@ -331,6 +365,16 @@ const newsBareUrl = problemsOf(
   'Online krantenartikel',
 );
 check('krantenartikel zonder https krijgt de melding over de URL', mentions(newsBareUrl, 'niet volledig'), JSON.stringify(newsBareUrl));
+
+const apa6Line = problemsOf(
+  'Jansen, J. (2024). Een titel. https://www.example.nl Opgehaald van https://www.example.nl',
+  'Webpagina met auteur',
+);
+check(
+  '“Opgehaald van” krijgt een APA 6-melding',
+  mentions(apa6Line, 'Opgehaald van'),
+  JSON.stringify(apa6Line),
+);
 
 const bookNoDot = problemsOf('Jansen, J. (2025). Samenwerken aan beleid Boom.', 'Boek met 1 auteur');
 check('boek zonder punt na de titel krijgt de juiste melding', mentions(bookNoDot, 'Punt na de titel ontbreekt'), JSON.stringify(bookNoDot));

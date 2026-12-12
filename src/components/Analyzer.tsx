@@ -44,6 +44,8 @@ const KIND_LABEL: Record<string, string> = {
   url: 'Losse URL',
   period: 'Punt vóór de bron',
   ampersand: '& in de lopende tekst',
+  enInside: '‘en’ tussen haakjes',
+  firstnames: 'Voornamen in de verwijzing',
 };
 
 const GROUP_LABEL: Record<string, string> = {
@@ -1004,6 +1006,17 @@ export function Analyzer({ entries, active, focus, onAdd, onText, onFileName }: 
                 {advice.ampersand && advice.kind !== 'ampersand' && (
                   <p className="advice-tip">
                     Gebruik ‘&amp;’ alleen tussen haakjes. In de lopende tekst schrijf je ‘en’.
+                  </p>
+                )}
+                {advice.enInside && advice.kind !== 'enInside' && (
+                  <p className="advice-tip">
+                    Tussen haakjes schrijf je ‘&amp;’, niet ‘en’: (Jansen &amp; De Vries, 2021).
+                  </p>
+                )}
+                {advice.firstNames && advice.kind !== 'firstnames' && (
+                  <p className="advice-tip">
+                    In de tekst staat alleen de achternaam, zonder voornamen: (Van Oudenhoven,
+                    2019).
                   </p>
                 )}
 

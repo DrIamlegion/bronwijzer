@@ -55,6 +55,18 @@ export function apaRule(kind: Advice['kind'], context: RuleContext): ApaRule {
         wrong: `${name} & De Vries (${year}) schrijven dit.`,
         right: `${name} en De Vries (${year}) schrijven dit.`,
       };
+    case 'enInside':
+      return {
+        rule: 'Tussen haakjes zet je “&” tussen twee auteurs. “en” hoort in de lopende tekst.',
+        wrong: '(Jansen en De Vries, 2021)',
+        right: '(Jansen & De Vries, 2021)',
+      };
+    case 'firstnames':
+      return {
+        rule: 'In de tekst noem je alleen de achternaam. Voornamen horen niet in de verwijzing.',
+        wrong: `(Jan Pieter van Oudenhoven, ${year})`,
+        right: `(Van Oudenhoven, ${year})`,
+      };
     case 'claim':
       return {
         rule: 'Een feit of cijfer van iemand anders krijgt altijd een bron. Zo kan de lezer het controleren.',
