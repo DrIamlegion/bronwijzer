@@ -28,6 +28,17 @@ function newId(): string {
 /** De lijst blijft bewaard in deze browser, zodat hij niet verdwijnt bij herladen. */
 const STORAGE_KEY = 'bronwijzer-lijst-v1';
 
+/** De leesmodus blijft bewaard, zodat de keuze na herladen terugkomt. */
+const READ_KEY = 'bronwijzer-leesmodus-v1';
+
+function loadReading(): boolean {
+  try {
+    return localStorage.getItem(READ_KEY) === 'aan';
+  } catch {
+    return false;
+  }
+}
+
 function isEntry(value: unknown): value is ListEntry {
   if (!value || typeof value !== 'object') return false;
   const entry = value as Partial<ListEntry>;
@@ -54,6 +65,7 @@ function loadEntries(): ListEntry[] {
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('analyse');
+  const [reading, setReading] = useState(loadReading);
   const [entries, setEntries] = useState<ListEntry[]>(loadEntries);
   const [docText, setDocText] = useState('');
   const [focus, setFocus] = useState<{ index: number; key: number } | null>(null);
@@ -77,6 +89,15 @@ export default function App() {
       // Opslag kan geblokkeerd zijn; de lijst werkt dan gewoon in het geheugen.
     }
   }, [entries]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-reading', reading);
+    try {
+      localStorage.setItem(READ_KEY, reading ? 'aan' : 'uit');
+    } catch {
+      // Opslag kan geblokkeerd zijn; de leesmodus werkt dan alleen deze keer.
+    }
+  }, [reading]);
 
   function notify(text: string, list = false) {
     setToast({ text, list });
@@ -130,10 +151,24 @@ export default function App() {
             <span className="brand-sub">Hulpmiddel voor APA 7-bronvermelding</span>
           </span>
         </div>
-        <span className="pill pill--ro">
-          <i className="dot dot--ro" aria-hidden="true" />
-          Read-only · je document blijft ongewijzigd
-        </span>
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className={`read-toggle${reading ? ' is-on' : ''}`}
+            aria-pressed={reading}
+            onClick={() => setReading((value) => !value)}
+            title="Grotere tekst met meer ruimte tussen de regels"
+          >
+            <span className="read-toggle-aa" aria-hidden="true">
+              Aa
+            </span>
+            Leesmodus
+          </button>
+          <span className="pill pill--ro">
+            <i className="dot dot--ro" aria-hidden="true" />
+            Read-only · je document blijft ongewijzigd
+          </span>
+        </div>
       </header>
 
       <main>
