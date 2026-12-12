@@ -91,24 +91,21 @@ function matchesName(citationName: string, surname: string): boolean {
   return haystack.includes(needle);
 }
 
-/** Jaartal met de letter erachter, zoals 2020a. */
-function yearParts(value: string): { digits: string; letter: string } {
-  const match = /((?:19|20)\d{2})([a-z]?)/i.exec(value);
-  return { digits: match?.[1] ?? '', letter: (match?.[2] ?? '').toLowerCase() };
+/** Jaartal met de letter erachter, zoals "2020a"; leeg bij z.d. */
+function yearOf(value: string): string {
+  return /(?:19|20)\d{2}[a-z]?/i.exec(value)?.[0].toLowerCase() ?? '';
 }
 
 function matchesYear(citationYear: string, entryYear: string): boolean {
-  const a = yearParts(citationYear);
-  const b = yearParts(entryYear);
-  if (a.digits && b.digits) {
-    if (a.digits !== b.digits) return false;
-    // Twee bronnen van dezelfde auteur in hetzelfde jaar: de letter moet kloppen.
-    if (a.letter && b.letter) return a.letter === b.letter;
-    return true;
+  const a = yearOf(citationYear);
+  const b = yearOf(entryYear);
+  if (a && b) {
+    if (a.slice(0, 4) !== b.slice(0, 4)) return false;
+    // 2020a en 2020b zijn twee bronnen. Een ontbrekende letter telt niet als verschil.
+    return !a[4] || !b[4] || a[4] === b[4];
   }
   // Een jaar in de lijstregel en "z.d." in de tekst is een verschil, niet een treffer.
-  if (!entryYear.trim()) return true;
-  return !a.digits && !b.digits;
+  return !entryYear.trim() || (!a && !b);
 }
 
 type Identity = {
