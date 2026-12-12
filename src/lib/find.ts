@@ -13,7 +13,7 @@ import type { SampleSource } from './apa';
 import type { Run } from './types';
 
 export type FoundKind = 'article' | 'book' | 'chapter' | 'report' | 'web';
-export type FoundProvider = 'OpenAlex' | 'Crossref' | 'Wikipedia' | 'Paginabron';
+export type FoundProvider = 'OpenAlex' | 'Crossref' | 'Wikipedia' | 'Paginabron' | 'OpenLibrary';
 
 export type FoundAuthor = { family: string; given: string };
 
@@ -576,6 +576,20 @@ export type LookupResult = { found: FoundSource; note: string };
 
 const DOI_PATTERN = /^(?:https?:\/\/(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/\S+)$/i;
 
+/** Een ISBN heeft 10 of 13 tekens, met of zonder streepjes. */
+export function isIsbn(value: string): boolean {
+  const cleaned = clean(value).replace(/^isbn[\s:-]*/i, '').replace(/[\s-]/g, '');
+  return /^(?:\d{9}[\dX]|\d{13})$/i.test(cleaned);
+}
+
+/** Het eerste webadres of DOI in een zin, of een lege tekst. */
+export function linkInText(sentence: string): string {
+  const doi = /\b10\.\d{4,9}\/[^\s,;)"”']+/i.exec(sentence);
+  if (doi) return doi[0];
+  const url = /https?:\/\/[^\s,;)"”']+/i.exec(sentence);
+  return url ? url[0] : '';
+}
+
 function fromCrossrefResponse(item: Json): FoundSource | null {
   return fromCrossref(item);
 }
@@ -596,6 +610,40 @@ async function lookupDoi(doi: string): Promise<LookupResult> {
   }
 
   throw new Error('Deze DOI is niet gevonden. Controleer het nummer.');
+}
+
+/** Haalt boekgegevens op bij OpenLibrary met een ISBN-10 of ISBN-13. */
+async function lookupIsbn(isbn: string): Promise<LookupResult> {
+  const data = await getJson(`https://openlibrary.org/isbn/${encodeURIComponent(isbn)}.json`).catch(
+    () => null,
+  );
+  const title = clean(data?.title);
+  if (!data || !title) throw new Error('Dit ISBN is niet gevonden. Controleer het nummer.');
+
+  const keys: string[] = (data.authors ?? [])
+    .map((author: Json) => clean(author.author?.key ?? author.key))
+    .filter(Boolean)
+    .slice(0, 6);
+  const people = await Promise.all(
+    keys.map((key) =>
+      getJson(`https://openlibrary.org${key}.json`)
+        .then((person) => splitName(clean(person.name)))
+        .catch(() => null),
+    ),
+  );
+  const authors = people.filter((author): author is FoundAuthor => Boolean(author?.family));
+
+  const found: FoundSource = {
+    key: `isbn-${isbn}`,
+    provider: 'OpenLibrary',
+    title,
+    authors,
+    year: toYear(data.publish_date ?? data.first_publish_date),
+    url: `https://openlibrary.org/isbn/${isbn}`,
+    kind: 'book',
+    publisher: clean((data.publishers ?? [])[0]),
+  };
+  return { found, note: 'Gegevens overgenomen van OpenLibrary. Controleer de druk en het jaar.' };
 }
 
 async function lookupWikipedia(url: URL): Promise<LookupResult | null> {
@@ -678,10 +726,12 @@ function urlObject(value: string): URL {
   return new URL(value);
 }
 
-/** Haalt titel, auteur en jaar op uit een DOI of webadres. */
+/** Haalt titel, auteur en jaar op uit een DOI, webadres of ISBN. */
 export async function fetchMetadata(input: string): Promise<LookupResult> {
   const value = input.trim();
-  if (!value) throw new Error('Plak eerst een DOI of webadres.');
+  if (!value) throw new Error('Plak eerst een DOI, webadres of ISBN.');
+
+  if (isIsbn(value)) return lookupIsbn(value.replace(/^isbn[\s:-]*/i, '').replace(/[\s-]/g, ''));
 
   const doiMatch = DOI_PATTERN.exec(value);
   if (doiMatch) return lookupDoi(doiMatch[1]);
@@ -690,7 +740,7 @@ export async function fetchMetadata(input: string): Promise<LookupResult> {
   try {
     url = new URL(value.startsWith('http') ? value : `https://${value}`);
   } catch {
-    throw new Error('Dit lijkt geen DOI of webadres te zijn.');
+    throw new Error('Dit lijkt geen DOI, webadres of ISBN te zijn.');
   }
 
   if (/(^|\.)wikipedia\.org$/i.test(url.hostname)) {
