@@ -20,6 +20,8 @@ const FOUR =
   'Jansen, J., De Vries, P., Bakker, T., & Visser, K. (2020). Samenwerken aan beleid.';
 const NO_DATE = 'Jansen, J. (z.d.). Samenwerken aan beleid.';
 const BAKKER = 'Bakker, T. (2021). Samenwerken aan beleid.';
+const YEAR_A = 'Jansen, J. (2020a). Eerste stuk over beleid.';
+const YEAR_B = 'Jansen, J. (2020b). Tweede stuk over beleid.';
 
 type Case = {
   name: string;
@@ -167,7 +169,36 @@ const CASES: Case[] = [
   {
     name: 'jaartal met letter',
     text: 'Dit blijkt uit onderzoek (Jansen, 2020a).',
-    list: ['Jansen, J. (2020a). Samenwerken aan beleid.'],
+    list: [YEAR_A],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'zelfde auteur en jaar, juiste letter',
+    text: 'Jansen (2020a) schrijft dit. Jansen (2020b) schrijft dat.',
+    list: [YEAR_A, YEAR_B],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'zelfde auteur en jaar, letter verwisseld',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020b).',
+    list: [YEAR_A],
+    left: 1,
+    right: 1,
+    shows: 'staat in je lijst met 2020a',
+  },
+  {
+    name: 'zelfde auteur en jaar, tweede bron niet in de tekst',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020a).',
+    list: [YEAR_A, YEAR_B],
+    left: 0,
+    right: 1,
+  },
+  {
+    name: 'letter in de tekst, geen letter in de lijst',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020a).',
+    list: ['Jansen, J. (2020). Samenwerken aan beleid.'],
     left: 0,
     right: 0,
   },
