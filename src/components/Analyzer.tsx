@@ -779,7 +779,7 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                     <i className="dot" /> {KIND_LABEL[advice.kind] ?? advice.badge}
                   </span>
                   <span className="advice-where">
-                    Punt {adviceNumbers.get(advice.sentenceId) ?? 1} ·{' '}
+                    Punt {focusOn ? currentFocus + 1 : (adviceNumbers.get(advice.sentenceId) ?? 1)} ·{' '}
                     {GROUP_LABEL[advice.group]}
                   </span>
                 </div>
