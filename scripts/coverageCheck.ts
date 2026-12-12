@@ -26,6 +26,12 @@ const YEAR_A = 'Jansen, J. (2020a). Eerste stuk over beleid.';
 const YEAR_B = 'Jansen, J. (2020b). Tweede stuk over beleid.';
 const DE_VRIES = 'De Vries, P. (2021). Cijfers over beleid.';
 
+/** Twee alinea's uit echte teksten, met veel haakjes die geen bron zijn. */
+const REAL_TEXT = [
+  'De Europese Unie (EU) is een uit 27 Europese landen bestaand statenverband. De bijdragen van de lidstaten zijn gerelateerd aan de omvang van de nationale economie, het bruto nationaal inkomen (BNI). De BNI-afdracht van elke lidstaat is van twee factoren afhankelijk. De begroting van de EU mag geen tekort hebben (zie bijlage). Deze zogeheten brexit was de eerste keer dat een geheel land uit de EU trad (in 1985 trad Groenland uit de EG, maar Groenland geldt als een autonoom deel van Denemarken).',
+  'In de laatste periode van het Precambrium, het Neoproterozoïcum van 900 tot 542 miljoen jaar (Ma) geleden, kende de aarde tijdens het Cryogenium twee ijstijden (figuur 2). Volgens het CBS (2024) daalt de uitstoot, maar de cijfers van het RIVM (2023) laten iets anders zien. Nederland (EU-lidstaat) houdt vast aan het Klimaatakkoord (artikel 6). De NOS meldde dit in 2007 (zie ook bijlage A). De EU (2007) stelde regels vast; de VNG reageerde daarop (tabel 3).',
+].join('\n\n');
+
 type Case = {
   name: string;
   text: string;
@@ -235,13 +241,34 @@ const CASES: Case[] = [
     right: 0,
   },
   {
-    name: 'verwijzing zonder jaar',
+    name: 'verwijzing zonder jaar, bron staat in de lijst',
     text: 'Dit blijkt uit onderzoek (Jansen).',
-    list: [],
+    list: [TWO],
     left: 0,
     right: 0,
     yearless: 1,
     shows: 'Jansen',
+  },
+  {
+    name: 'naam zonder jaar, niet in de lijst: geen melding',
+    text: 'Dit blijkt uit onderzoek (Jansen).',
+    list: [],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'plaatsnaam en afkorting tussen haakjes',
+    text: 'Nederland (EU-lidstaat) en de EU (2007). De aarde is oud (Ma).',
+    list: ['EU. (2007). Regels voor lidstaten.'],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'lange echte tekst met veel haakjes',
+    text: REAL_TEXT,
+    list: ['CBS. (2024). Cijfers over uitstoot.', 'RIVM. (2023). Rapport luchtkwaliteit.', 'EU. (2007). Regels voor lidstaten.'],
+    left: 0,
+    right: 0,
   },
   {
     name: 'haakje zonder jaar dekt de lijstregel',
