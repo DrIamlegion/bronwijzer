@@ -214,7 +214,11 @@ export function ReferenceList({
               <div className="coverage-group">
                 <h3>In de tekst, niet in de lijst</h3>
                 {coverage.missingInList.length === 0 ? (
-                  <p className="mini-hint">Elke gevonden verwijzing staat in je lijst.</p>
+                  <p className="mini-hint">
+                    {coverage.withoutYear.length > 0
+                      ? 'Elke verwijzing met een jaar staat in je lijst.'
+                      : 'Elke gevonden verwijzing staat in je lijst.'}
+                  </p>
                 ) : (
                   <ul className="coverage-list">
                     {coverage.missingInList.map((citation) => (
