@@ -17,7 +17,11 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   dat titel, auteur en jaar ophaalt.
 - **Controle** — de app vergelijkt de verwijzingen in je tekst met je literatuurlijst. Je ziet wat
   ontbreekt en wat nergens wordt genoemd. Staat een naam wel in de lijst maar met een ander jaar,
-  dan zegt de melding welk jaar er in de lijst staat.
+  dan zegt de melding welk jaar er in de lijst staat. Bij elke melding staat de zin uit je tekst,
+  met **Bekijk in tekst** om erheen te springen en **Vul deze bron in** om de invulhulp alvast te
+  vullen. De app meldt ook een haakje zonder jaar, een half paar auteursnamen, twee bronnen van
+  dezelfde auteur in hetzelfde jaar zonder letter, en een regel die twee keer in de lijst staat.
+  Bij een secundaire bron telt alleen de bron die je zelf hebt gelezen.
 - **Uitleg** — een korte pagina over de kleuren, citaat en parafrase, je gegevens en het melden van
   een fout.
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
@@ -94,9 +98,10 @@ npm run check:coverage            # alleen de lijstcontrole
 De zoekcontrole gebruikt vaste zinnen met een verwachting: wel of geen treffer. Draai hem na elke
 wijziging in `src/lib/find.ts`.
 
-De lijstcontrole gebruikt vaste gevallen met een verwachting: twee auteurs, et al., z.d. en een
-verkeerd jaartal. Een verkeerd jaartal en een half paar auteursnamen moeten een melding geven; een
-juiste verwijzing niet. Draai hem na elke wijziging in `src/lib/coverage.ts`.
+De lijstcontrole gebruikt vaste gevallen met een verwachting: twee auteurs, et al., z.d., een
+verkeerd jaartal, jaartallen met een letter, een haakje zonder jaar en fouten in de lijst zelf. Een
+verkeerd jaartal en een half paar auteursnamen moeten een melding geven; een juiste verwijzing
+niet. Draai hem na elke wijziging in `src/lib/coverage.ts`.
 
 ## Let op
 
