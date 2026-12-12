@@ -103,7 +103,7 @@ export function ReferenceList({
         </div>
         <p className="mini-hint">
           De lijst gaat met cursieve titels en een hanging indent naar je klembord.{' '}
-          <Info text="Hanging indent: de tweede en elke volgende regel springen in." /> Plak hem in
+          <Info text="Hanging indent: inspringende tweede regel, zoals je docent het wil zien." /> Plak hem in
           Word of Google Docs en de opmaak blijft staan. Je lijst wordt in deze browser bewaard.
         </p>
 
