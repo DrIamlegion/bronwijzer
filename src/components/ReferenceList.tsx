@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { citeFromPlain, parseAuthors, referenceListHtml, runsToHtml } from '../lib/apa';
+import { addYearLetters, citeFromPlain, parseAuthors, referenceListHtml, runsToHtml } from '../lib/apa';
 import { checkCoverage } from '../lib/coverage';
 import type { ListEntry } from '../lib/types';
 import { CopyButton, RefText } from './CopyButton';
@@ -53,8 +53,10 @@ export function ReferenceList({
     [entries],
   );
 
-  const fullText = sorted.map((entry) => entry.plain).join('\n');
-  const fullHtml = referenceListHtml(sorted);
+  const numbered = useMemo(() => addYearLetters(sorted), [sorted]);
+  const hasLetters = numbered.some((entry, index) => entry.plain !== sorted[index]?.plain);
+  const fullText = numbered.map((entry) => entry.plain).join('\n');
+  const fullHtml = referenceListHtml(numbered);
 
   const coverage = useMemo(
     () => (text.trim() ? checkCoverage(text, entries) : null),
@@ -107,6 +109,14 @@ export function ReferenceList({
           Word of Google Docs en de opmaak blijft staan. Je lijst wordt in deze browser bewaard.
         </p>
 
+        {hasLetters && (
+          <p className="mini-hint year-letter-hint">
+            Twee bronnen van dezelfde auteur in hetzelfde jaar? De app zet zelf ‘a’ en ‘b’ achter het
+            jaar, op volgorde van de titel. In je tekst schrijf je dan bijvoorbeeld (2026a) en
+            (2026b). De oudste titel op alfabet staat vooraan.
+          </p>
+        )}
+
         {sorted.length === 0 ? (
           <div className="empty">
             <p className="empty-title">Je literatuurlijst is nog leeg</p>
@@ -124,7 +134,7 @@ export function ReferenceList({
           <div className="apa-page">
             <h3 className="apa-title">Literatuurlijst</h3>
             <ol className="apa-list">
-              {sorted.map((entry) => (
+              {numbered.map((entry) => (
                 <li className="apa-row" key={entry.id}>
                   <div className="apa-row-main">
                     <p className="apa-entry">
