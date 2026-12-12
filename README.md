@@ -41,8 +41,10 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Twee bronnen van
   dezelfde auteur in hetzelfde jaar krijgen automatisch ‘a’ en ‘b’ achter het jaar. Kopieer de hele
   lijst naar Word of Google Docs, inclusief opmaak. De lijst blijft bewaard in je browser.
-- **AI (optioneel)** — de slimme analyse werkt altijd, zonder sleutel. Met een eigen Google Gemini-
-  of OpenRouter-sleutel kun je extra verbeterpunten vragen. De sleutel blijft in de browser.
+- **Schrijfhulp zonder sleutel** — ‘Verbeter analyse’ werkt volledig in je browser. De app
+  herkent bron-signalen (onderzoek, cijfers, jaartallen, ‘volgens’), waarschuwt als een zin op de
+  brontekst lijkt en geeft twee invulbare zinsstarters per advies. Op elke kaart staat ook
+  ‘Kopieer prompt voor je eigen AI-chat’; die prompt plak je zelf in ChatGPT, Copilot of Gemini.
 
 ## Lokaal draaien
 
@@ -78,8 +80,8 @@ De herschrijfregel in `vercel.json` zorgt dat elke link naar `index.html` gaat.
 - De app heeft geen account en geen database. Je tekst blijft in je browser.
 - De bronzoeker en het ophalen van DOI-gegevens sturen alleen je zoekterm of DOI naar
   OpenAlex, Crossref en Wikipedia.
-- Zonder AI-sleutel gaat er geen tekst naar een AI-dienst. Met een sleutel gebeurt dat alleen
-  als je zelf op **Vraag AI om verbeterpunten** klikt.
+- De schrijfhulp gebruikt geen AI-dienst en heeft geen sleutel nodig. Er gaat geen tekst weg.
+  De knop ‘Kopieer prompt voor je eigen AI-chat’ zet alleen tekst op je klembord.
 - Een geüploade `.docx` of `.pdf` wordt alleen in de browser uitgelezen.
 
 ## Projectstructuur
