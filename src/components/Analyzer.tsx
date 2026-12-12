@@ -21,6 +21,8 @@ import { AiPanel } from './AiPanel';
 type Props = {
   entries: ListEntry[];
   active: boolean;
+  /** Plek in de tekst waar de gebruiker naartoe wil springen. */
+  focus: { index: number; key: number } | null;
   onAdd: (data: { runs: Run[]; sortKey: string; origin: string }) => string | null;
   onText: (text: string) => void;
 };
@@ -41,7 +43,7 @@ const GROUP_LABEL: Record<string, string> = {
 
 type CardSource = { mode: 'new' } | { mode: 'entry'; entryId: string; page: string };
 
-export function Analyzer({ entries, active, onAdd, onText }: Props) {
+export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
   const [editing, setEditing] = useState(true);
@@ -52,6 +54,7 @@ export function Analyzer({ entries, active, onAdd, onText }: Props) {
   const [hideComplete, setHideComplete] = useState(false);
   const [cardSources, setCardSources] = useState<Record<string, CardSource>>({});
   const fileInput = useRef<HTMLInputElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const splitRef = useRef<HTMLDivElement>(null);
   const leftRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
@@ -68,6 +71,22 @@ export function Analyzer({ entries, active, onAdd, onText }: Props) {
   useEffect(() => {
     onText(text);
   }, [text, onText]);
+
+  // Na een klik op “Bekijk in tekst”: zet de cursor op de verwijzing.
+  useEffect(() => {
+    if (!focus) return;
+    setEditing(true);
+    const timer = window.setTimeout(() => {
+      const area = textRef.current;
+      if (!area) return;
+      area.focus();
+      area.setSelectionRange(focus.index, Math.min(focus.index + 1, area.value.length));
+      const lines = area.value.slice(0, focus.index).split('\n').length;
+      const lineHeight = Number.parseFloat(window.getComputedStyle(area).lineHeight) || 22;
+      area.scrollTop = Math.max(0, (lines - 3) * lineHeight);
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [focus]);
   const cite = useMemo(() => sampleCitation(source), [source]);
   const adviceNumbers = useMemo(() => {
     const map = new Map<number, number>();
@@ -381,6 +400,7 @@ export function Analyzer({ entries, active, onAdd, onText }: Props) {
               <label className="paste-area">
                 <span className="sr-only">Plak hier je tekst</span>
                 <textarea
+                  ref={textRef}
                   value={text}
                   onChange={(event) => {
                     setText(event.target.value);
