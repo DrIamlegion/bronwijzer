@@ -176,8 +176,14 @@ type Identity = {
   entry: ListEntry;
   /** Alle achternamen van de regel, niet alleen de eerste. */
   surnames: string[];
+  /** Korte namen uit de regel, zoals CBS bij een organisatie. Tellen niet als auteur. */
+  aliases: string[];
   year: string;
 };
+
+function allNames(item: Identity): string[] {
+  return [...item.surnames, ...item.aliases];
+}
 
 function identityOf(entry: ListEntry): Identity {
   const cite = citeFromPlain(entry.plain);
@@ -186,11 +192,12 @@ function identityOf(entry: ListEntry): Identity {
     .filter(Boolean);
   if (surnames.length === 0 && entry.sortKey) surnames.push(entry.sortKey);
   // "Centraal Bureau voor de Statistiek (CBS)" is in de tekst kortweg "CBS".
+  const aliases: string[] = [];
   for (const match of cite.author.matchAll(/\(([A-Z][A-Z&.\s-]{1,9})\)/g)) {
     const short = match[1].trim();
-    if (short && !surnames.includes(short)) surnames.push(short);
+    if (short && !surnames.includes(short)) aliases.push(short);
   }
-  return { entry, surnames, year: cite.year };
+  return { entry, surnames, aliases, year: cite.year };
 }
 
 /** Hoeveel achternamen van de regel de tekst noemt. */
@@ -202,7 +209,7 @@ function sameSource(citation: TextCitation, item: Identity): boolean {
   if (!matchesYear(citation.year, item.year)) return false;
   // Bij twee auteurs horen beide namen in de tekst te staan.
   if (item.surnames.length === 2) return namedCount(citation.name, item.surnames) === 2;
-  return namedCount(citation.name, item.surnames) > 0;
+  return namedCount(citation.name, allNames(item)) > 0;
 }
 
 /** Fouten in de lijst zelf: dezelfde bron twee keer, of twee bronnen zonder letter. */
@@ -275,8 +282,8 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
     }
 
     // Staat de naam wel in de lijst, maar met een ander jaar? Zeg dat erbij.
-    const nameMatch = identities.find((item) =>
-      item.surnames.some((surname) => matchesName(citation.name, surname)),
+    const nameMatch = identities.find(
+      (item) => namedCount(citation.name, allNames(item)) > 0,
     );
     const hint = nameMatch?.year ? `staat in je lijst met ${nameMatch.year}` : undefined;
     missingInList.push({ ...citation, hint });
@@ -284,20 +291,20 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
 
   // Alleen namen die precies in je lijst staan: dan is een ontbrekend jaar echt een fout.
   // Zo geeft "(zie bijlage)", "(EU)", "(EU-lidstaat)" of "(Ma)" geen valse melding.
-  const namesRow = (label: string, surnames: string[]): boolean => {
+  const namesRow = (label: string, item: Identity): boolean => {
     const target = fold(label);
     if (!target) return false;
-    if (surnames.some((surname) => fold(surname) === target)) return true;
-    return surnames.length > 1 && fold(surnames.join(' ')) === target;
+    if (allNames(item).some((name) => fold(name) === target)) return true;
+    return item.surnames.length > 1 && fold(item.surnames.join(' ')) === target;
   };
   const withoutYear = yearless.filter((item) =>
-    identities.some((identity) => namesRow(item.label, identity.surnames)),
+    identities.some((identity) => namesRow(item.label, identity)),
   );
 
   // Een haakje zonder jaar noemt de bron wel: geen melding "niet in de tekst" erbij.
   for (const item of withoutYear) {
     for (const identity of identities) {
-      if (namesRow(item.label, identity.surnames)) used.add(identity.entry.id);
+      if (namesRow(item.label, identity)) used.add(identity.entry.id);
     }
   }
 
