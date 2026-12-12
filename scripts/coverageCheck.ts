@@ -190,6 +190,13 @@ const CASES: Case[] = [
     right: 0,
   },
   {
+    name: 'zelfde auteur en jaar met puntkomma in één haakje',
+    text: 'Uit beide stukken blijkt dit (Jansen, 2020a; 2020b).',
+    list: [YEAR_A, YEAR_B],
+    left: 0,
+    right: 0,
+  },
+  {
     name: 'zelfde auteur en jaar in de lopende tekst',
     text: 'Jansen (2020a, 2020b) schrijft hierover.',
     list: [YEAR_A, YEAR_B],
