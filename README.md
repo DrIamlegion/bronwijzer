@@ -86,6 +86,7 @@ src/
 scripts/
   searchCheck.ts          controle van de zoekterm en de treffers
   coverageCheck.ts        controle van de lijstcontrole (tekst tegenover lijst)
+  thesisSample.ts         proeftekst van een scriptie voor die controle
 ```
 
 ## Controle van de zoeklogica
