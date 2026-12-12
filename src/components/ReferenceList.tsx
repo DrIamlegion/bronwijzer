@@ -3,6 +3,7 @@ import { citeFromPlain, parseAuthors, referenceListHtml, runsToHtml } from '../l
 import { checkCoverage } from '../lib/coverage';
 import type { ListEntry } from '../lib/types';
 import { CopyButton, RefText } from './CopyButton';
+import { Info } from './Info';
 
 type Props = {
   entries: ListEntry[];
@@ -101,8 +102,9 @@ export function ReferenceList({
           )}
         </div>
         <p className="mini-hint">
-          De lijst gaat met cursieve titels en hanging indent naar je klembord. Plak hem in Word of
-          Google Docs en de opmaak blijft staan. Je lijst wordt in deze browser bewaard.
+          De lijst gaat met cursieve titels en een hanging indent naar je klembord.{' '}
+          <Info text="Hanging indent: de tweede en elke volgende regel springen in." /> Plak hem in
+          Word of Google Docs en de opmaak blijft staan. Je lijst wordt in deze browser bewaard.
         </p>
 
         {sorted.length === 0 ? (
