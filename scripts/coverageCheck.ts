@@ -373,6 +373,19 @@ const CASES: Case[] = [
     citations: 2,
   },
   {
+    name: 'verwijzing breekt over een pagina-einde',
+    text: [
+      'Dit blijkt uit onderzoek (Jansen,',
+      'De digitale kloof in het Nederlandse onderwijs pagina 1',
+      '',
+      '2020). Daarna volgt meer tekst.',
+    ].join('\n'),
+    list: [TWO],
+    left: 0,
+    right: 0,
+    citations: 1,
+  },
+  {
     name: 'pdf-tekst met de literatuurlijst op één lange regel',
     text: [
       'Uit onderzoek blijkt dit (Jansen & De Vries, 2020).',
