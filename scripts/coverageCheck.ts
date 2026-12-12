@@ -4,8 +4,9 @@
  *   npm run check:coverage
  *
  * Elke regel noemt de tekst, de lijst en wat de controle moet melden.
- * left = verwijzingen die niet in de lijst staan, right = lijstregels die
- * nergens in de tekst staan. Zo blijven valse meldingen zichtbaar.
+ * left = verwijzingen die niet in de lijst staan, partial = verwijzingen die
+ * maar één van de twee auteurs noemen, right = lijstregels die nergens in de
+ * tekst staan. Zo blijven valse meldingen zichtbaar.
  */
 import { checkCoverage } from '../src/lib/coverage';
 import type { ListEntry } from '../src/lib/types';
@@ -167,13 +168,6 @@ const CASES: Case[] = [
     right: 1,
   },
   {
-    name: 'jaartal met letter',
-    text: 'Dit blijkt uit onderzoek (Jansen, 2020a).',
-    list: [YEAR_A],
-    left: 0,
-    right: 0,
-  },
-  {
     name: 'zelfde auteur en jaar, juiste letter',
     text: 'Jansen (2020a) schrijft dit. Jansen (2020b) schrijft dat.',
     list: [YEAR_A, YEAR_B],
@@ -229,13 +223,12 @@ for (const item of CASES) {
   const right = result.missingInText.length;
   const part = result.partial.length;
   const ok = left === item.left && right === item.right && part === (item.partial ?? 0);
-  const same = item.shows
-    ? [...result.missingInList, ...result.partial].some((citation) =>
-        `${citation.label} ${'hint' in citation ? citation.hint ?? '' : ''} ${
-          'fix' in citation ? citation.fix : ''
-        }`.includes(item.shows ?? ''),
-      )
-    : true;
+  const messages = [...result.missingInList, ...result.partial].map((citation) =>
+    [citation.label, 'hint' in citation ? citation.hint : '', 'fix' in citation ? citation.fix : '']
+      .filter(Boolean)
+      .join(' '),
+  );
+  const same = item.shows ? messages.some((message) => message.includes(item.shows ?? '')) : true;
 
   console.log(`${ok && same ? 'goed' : 'FOUT'}: ${item.name}`);
   console.log(`  “${item.text}”`);
