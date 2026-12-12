@@ -13,8 +13,9 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   Bij elk punt zie je waarom, twee varianten voor in de tekst en de APA-lijstregel.
 - **Echte bron zoeken** — zoek per punt in OpenAlex, Crossref en Wikipedia. Gebruik een treffer
   direct als APA-voorbeeld; de bron komt in je literatuurlijst.
-- **Snelle voorbeelden** — veertien brontypes met invulhulp, plus een veld voor een DOI of webadres
-  dat titel, auteur en jaar ophaalt.
+- **Snelle voorbeelden** — vijftien brontypes met invulhulp, waaronder lesmateriaal of een
+  PowerPoint van je docent, plus een veld voor een DOI of webadres dat titel, auteur en jaar
+  ophaalt.
 - **Controle** — de app vergelijkt de verwijzingen in je tekst met je literatuurlijst. Je ziet wat
   ontbreekt en wat nergens wordt genoemd. Staat een naam wel in de lijst maar met een ander jaar,
   dan zegt de melding welk jaar er in de lijst staat. Bij elke melding staat de zin uit je tekst,
@@ -26,8 +27,10 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   literatuurlijst in het document onder een kop als ‘Literatuurlijst’, dan telt alleen de tekst
   daarboven; de lijstregels zelf worden niet als verwijzing gelezen. Breekt een verwijzing over
   een pagina-einde, dan telt de kop- of voettekst ertussen niet mee als naam.
-- **Uitleg** — een korte pagina over de kleuren, citaat en parafrase, je gegevens en het melden van
-  een fout.
+- **Spiekbrief voor beginners** — bovenaan de pagina een uitklapbaar blok met de drie gouden
+  regels: wanneer een bron, hoe je plagiaat voorkomt en de twee plekken van een bron.
+- **Uitleg** — een korte pagina over de kleuren, letterlijk overnemen of in eigen woorden, de
+  moeilijke woorden (DOI, hanging indent), je gegevens en het melden van een fout.
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
   naar Word of Google Docs, inclusief opmaak. De lijst blijft bewaard in je browser.
 - **AI (optioneel)** — de slimme analyse werkt altijd, zonder sleutel. Met een eigen Google Gemini-

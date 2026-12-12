@@ -2805,3 +2805,116 @@ button {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ------------------------- APA-spiekbrief en uitleg ------------------------ */
+
+.cheatsheet {
+  margin: 0 0 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.cheatsheet-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cheatsheet-summary::-webkit-details-marker {
+  display: none;
+}
+
+.cheatsheet-summary:hover .cheatsheet-title {
+  color: var(--accent-strong);
+}
+
+.cheatsheet-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.cheatsheet-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cheatsheet-title {
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.cheatsheet-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.cheatsheet[open] .cheatsheet-badge {
+  background: var(--accent);
+  color: #fff;
+}
+
+.cheatsheet-rules {
+  margin: 0;
+  padding: 2px 22px 18px 58px;
+  display: grid;
+  gap: 12px;
+}
+
+.cheatsheet-rules li strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.cheatsheet-rules li p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.info {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.info-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: var(--surface-2);
+}
+
+.field > .info {
+  margin-top: 5px;
+}
+
+.mini-hint .info {
+  vertical-align: top;
+}
