@@ -385,6 +385,7 @@ Op de website van de opleiding staat: "Een divers team bedenkt meer oplossingen 
 Jan Pieter van Oudenhoven en Karen van der Zee (2019) schrijven dat studenten elkaar beter begrijpen als zij verschillende achtergronden kennen.
 
 Literatuurlijst
+
 Jansen, J. (2024). Samenwerken aan beleid Boom.`;
 
 export const SAMPLE_TEXT = `Steeds meer hbo-studenten hebben last van stress tijdens hun stage. Uit een enquête onder 1200 studenten blijkt dat 62% zich weleens overweldigd voelt door school en stage tegelijk. "Studenten hebben meer begeleiding nodig bij de start van hun stage" (Bakker, 2023). Volgens Jansen en De Vries (2022) helpt een vaste contactpersoon op de stageplek het meest. Ook blijkt dat studenten met een eigen leerdoel zich sneller thuis voelen op de werkplek. De studentenraad schrijft dat de begeleiding per opleiding erg verschilt. De resultaten van de enquête worden besproken in de lessen. Het aantal studenten met een burn-outklacht is gestegen naar 28%. Meer informatie staat op https://www.studentenwelzijn.nl.`;
