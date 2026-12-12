@@ -102,6 +102,20 @@ function fromParentheses(text: string, list: CitationDraft[], yearless: Yearless
       const at = bodyStart + cursor;
       cursor += part.length + 1;
       const whole = part.split(SECONDARY).pop() ?? part;
+
+      // Breekt de verwijzing over een pagina-einde? Dan staat er kop- of
+      // voettekst tussen de naam en het jaar: "(Jansen, … pagina 1 2020)".
+      if (whole.includes('\n')) {
+        const tail = whole.slice(whole.indexOf('\n'));
+        const yearPattern = /\b(?:19|20)\d{2}[a-z]?\b|\b(?:z|s)\.d\./i;
+        const year = yearPattern.exec(tail)?.[0] ?? yearPattern.exec(whole)?.[0];
+        const name = cleanName(whole.split(',')[0]);
+        if (year && name) {
+          addCitation(list, name, year, at);
+          continue;
+        }
+      }
+
       const pieces = whole
         .split(',')
         .map((piece) => piece.trim())
