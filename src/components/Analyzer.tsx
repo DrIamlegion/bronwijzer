@@ -28,10 +28,10 @@ type Props = {
 };
 
 const KIND_LABEL: Record<string, string> = {
-  quote: 'Citaat',
+  quote: 'Letterlijk overnemen (citaat)',
   claim: 'Feit of cijfer',
-  paraphrase: 'Parafrase',
-  incomplete: 'Onvolledige verwijzing',
+  paraphrase: 'In eigen woorden (parafrase)',
+  incomplete: 'Verwijzing nog niet af',
   url: 'Losse URL',
 };
 
@@ -768,16 +768,22 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                 </div>
 
                 <div className="advice-block">
-                  <h3>Citaat of parafrase?</h3>
+                  <h3>Letterlijk overnemen of in eigen woorden?</h3>
                   <div className="compare">
                     <div className="compare-col">
-                      <span className="compare-tag">Parafrase</span>
-                      <p>Eigen woorden. Geen aanhalingstekens. Wel auteur en jaar.</p>
+                      <span className="compare-tag">In eigen woorden (parafrase)</span>
+                      <p>
+                        Je vertelt het idee van iemand anders in je eigen woorden. Geen
+                        aanhalingstekens nodig, wél een bron.
+                      </p>
                       <p className="compare-example">… {current.shortParenthetical}</p>
                     </div>
                     <div className="compare-col compare-col--quote">
-                      <span className="compare-tag">Letterlijk citaat</span>
-                      <p>Aanhalingstekens én paginanummer (of tijdstempel).</p>
+                      <span className="compare-tag">Letterlijk overnemen (citaat)</span>
+                      <p>
+                        Je neemt een zin woord voor woord over. Zet hem tussen aanhalingstekens en
+                        vermeld altijd het paginanummer.
+                      </p>
                       <p className="compare-example">“…” {current.parenthetical}</p>
                     </div>
                   </div>
