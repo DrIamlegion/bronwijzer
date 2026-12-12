@@ -74,15 +74,15 @@ export function CopyButton({
   const { copied, markCopied } = useCopiedFlag();
 
   return (
-    <button
-      type="button"
-      className={`copy-btn${quiet ? ' copy-btn--quiet' : ''}${copied ? ' is-copied' : ''}`}
-      onClick={() => {
-        void copyRich(text, html);
-        markCopied();
-      }}
-      aria-live="polite"
-    >
+    <>
+      <button
+        type="button"
+        className={`copy-btn${quiet ? ' copy-btn--quiet' : ''}${copied ? ' is-copied' : ''}`}
+        onClick={() => {
+          void copyRich(text, html);
+          markCopied();
+        }}
+      >
       {copied ? (
         <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -115,8 +115,12 @@ export function CopyButton({
           />
         </svg>
       )}
-      <span>{copied ? copiedLabel : label}</span>
-    </button>
+        <span>{copied ? copiedLabel : label}</span>
+      </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? `${label} gekopieerd` : ''}
+      </span>
+    </>
   );
 }
 
@@ -133,24 +137,28 @@ export function CopyBlock({ label, text, html, className = '', children }: CopyB
   const { copied, markCopied } = useCopiedFlag();
 
   return (
-    <button
-      type="button"
-      className={`copyblock copyblock--click${className ? ` ${className}` : ''}${
-        copied ? ' is-copied' : ''
-      }`}
-      onClick={() => {
-        void copyRich(text, html);
-        markCopied();
-      }}
-      aria-live="polite"
-      title="Klik om te kopiëren"
-    >
-      <span className="copyblock-head">
-        <span className="copyblock-label">{label}</span>
-        <span className="copyblock-hint">{copied ? 'Gekopieerd ✓' : 'Kopieer'}</span>
+    <>
+      <button
+        type="button"
+        className={`copyblock copyblock--click${className ? ` ${className}` : ''}${
+          copied ? ' is-copied' : ''
+        }`}
+        onClick={() => {
+          void copyRich(text, html);
+          markCopied();
+        }}
+        title="Klik om te kopiëren"
+      >
+        <span className="copyblock-head">
+          <span className="copyblock-label">{label}</span>
+          <span className="copyblock-hint">{copied ? 'Gekopieerd ✓' : 'Kopieer'}</span>
+        </span>
+        <span className="copyblock-text">{children ?? text}</span>
+      </button>
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? `${label} gekopieerd` : ''}
       </span>
-      <span className="copyblock-text">{children ?? text}</span>
-    </button>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   citeFromPlain,
+  inTextNames,
   parseAuthors,
   plainText,
   runsToHtml,
@@ -10,6 +11,7 @@ import {
 import type { SampleSource } from '../lib/apa';
 import { analyse, groupOf, SAMPLE_TEXT } from '../lib/analyze';
 import type { Advice } from '../lib/analyze';
+import { apaRule } from '../lib/apaRules';
 import { readDocument, ACCEPTED_TYPES } from '../lib/readFile';
 import { buildFoundReference, linkInText } from '../lib/find';
 import type { FoundSource } from '../lib/find';
@@ -213,6 +215,27 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
       }
     }
     return cite;
+  }
+
+  /** De naam, het jaar en de pagina van de bron die op deze kaart is gekozen. */
+  function ruleContext(advice: Advice) {
+    const config = cardSource(advice);
+    if (config.mode === 'entry') {
+      const entry = entries.find((item) => item.id === config.entryId);
+      if (entry) {
+        const parsed = citeFromPlain(entry.plain);
+        return {
+          name: inTextNames(parseAuthors(parsed.author), true),
+          year: parsed.year,
+          page: config.page,
+        };
+      }
+    }
+    return {
+      name: inTextNames(parseAuthors(source.author), true),
+      year: source.year,
+      page: source.page,
+    };
   }
 
   function setCardMode(advice: Advice, value: string) {
@@ -469,6 +492,11 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                             title="Deze zin heeft al een volledige bron"
                           >
                             {sentence.text}
+                            <span className="sent-ok" aria-hidden="true">
+                              {' '}
+                              ✓
+                            </span>
+                            <span className="sr-only"> (compleet: de bron staat er al)</span>
                           </span>
                         );
                       }
@@ -482,12 +510,12 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                           }`}
                           onClick={() => openAdvice(sentence.id)}
                           title="Open het advies bij deze zin"
+                          aria-label={`${sentence.text} — ${GROUP_LABEL[group]}, open het advies`}
                         >
                           {sentence.text}
                           <span className="sent-num" aria-hidden="true">
                             {adviceNumbers.get(sentence.id) ?? ''}
                           </span>
-                          <span className="sr-only"> — aandachtspunt, open het advies</span>
                         </button>
                       );
                     })}
@@ -621,10 +649,15 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                 aria-valuemin={0}
                 aria-valuemax={visibleAdvices.length}
                 aria-valuenow={currentFocus + 1}
+                aria-valuetext={`Punt ${currentFocus + 1} van ${visibleAdvices.length}`}
                 aria-label="Voortgang van de adviezen"
               >
                 <span style={{ width: `${((currentFocus + 1) / visibleAdvices.length) * 100}%` }} />
               </div>
+              <p className="sr-only" aria-live="polite">
+                Punt {currentFocus + 1} van {visibleAdvices.length}. {doneCount} van{' '}
+                {visibleAdvices.length} afgevinkt.
+              </p>
               <div className="focus-nav">
                 <button
                   type="button"
@@ -764,6 +797,8 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
             const picked = config.mode === 'entry' ? config : null;
             const pickedEntry = picked ? entries.find((item) => item.id === picked.entryId) : null;
             const current = citeFor(advice);
+            const ruleSource = ruleContext(advice);
+            const rule = apaRule(advice.kind, ruleSource);
             const referenceRuns = pickedEntry ? pickedEntry.runs : current.reference;
             const referenceText = pickedEntry ? pickedEntry.plain : plainText(current.reference);
 
@@ -845,6 +880,36 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                   <h3>Waarom hier een bron?</h3>
                   <p>{advice.reason}</p>
                 </div>
+
+                <details className="apa-rule">
+                  <summary>
+                    <span>Waarom moet dit? (APA 7-regel &amp; voorbeeld)</span>
+                    <span className="apa-rule-meta">
+                      {ruleSource.name} ({ruleSource.year})
+                    </span>
+                  </summary>
+                  <div className="apa-rule-body">
+                    <p className="apa-rule-line">{rule.rule}</p>
+                    <ul className="apa-rule-list">
+                      <li className="apa-rule-example apa-rule-example--wrong">
+                        <span className="apa-rule-mark" aria-hidden="true">
+                          ✗
+                        </span>
+                        <span>
+                          <strong>Fout:</strong> “{rule.wrong}”
+                        </span>
+                      </li>
+                      <li className="apa-rule-example apa-rule-example--right">
+                        <span className="apa-rule-mark" aria-hidden="true">
+                          ✓
+                        </span>
+                        <span>
+                          <strong>Goed:</strong> “{rule.right}”
+                        </span>
+                      </li>
+                    </ul>
+                  </div>
+                </details>
 
                 <div className="advice-block">
                   <h3>Twee varianten voor in de tekst</h3>

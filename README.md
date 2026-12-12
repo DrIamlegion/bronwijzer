@@ -14,6 +14,14 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
 - **Focusmodus** — bij vier of meer punten toont de app één advieskaart tegelijk, met een
   voortgangsbalk en grote knoppen ‘Vorige’ en ‘Volgende punt’. ‘Afgevinkt / Overslaan’ markeert een
   punt en gaat meteen door. ‘Toon alle kaarten’ zet de lijst terug.
+- **Toegankelijk** — alle knoppen, tabbladen en keuzelijsten werken met Tab en Enter. De
+  tabbladen wisselen ook met de pijltjestoetsen. Elk element heeft een duidelijk donkergroen
+  focuskader. Meldingen zoals ‘Gekopieerd’ en de voortgang in de focusmodus worden door een
+  schermlezer voorgelezen. Kleuren hebben altijd een tekstlabel of icoon. Op een telefoon is elk
+  tikdoel minstens 44 bij 44 px. De kleuren halen WCAG AA-contrast, ook in de leesmodus.
+- **APA-regel per melding** — elke advieskaart heeft een uitklapbaar blok ‘Waarom moet dit?
+  (APA 7-regel & voorbeeld)’. Daarin staat de regel in één zin, met een fout voorbeeld (✗) en een
+  goed voorbeeld (✓). De voorbeelden gebruiken de bron die je op die kaart hebt gekozen.
 - **Link alvast opgehaald** — staat er een losse link of DOI in een zin, dan haalt de app de titel,
   de website en het jaar meteen op en zet die klaar op de kaart.
 - **Echte bron zoeken** — zoek per punt in OpenAlex, Crossref en Wikipedia. Gebruik een treffer
@@ -106,6 +114,7 @@ src/
     apa.ts                APA-opmaak en hulpjes
     sources.ts            de veertien brontypes
     analyze.ts            zinsplitsing en adviesregels
+    apaRules.ts           APA-regel en voorbeelden per melding
     find.ts               OpenAlex, Crossref, Wikipedia en DOI-opzoek
     coverage.ts           controle tussen tekst en literatuurlijst
     ai.ts                 lokale schrijfhulp: inzichten, zinsstarters en de prompt

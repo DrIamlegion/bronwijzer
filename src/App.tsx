@@ -153,6 +153,21 @@ export default function App() {
     notify('Je voorbeeldlijst is leeg.');
   }
 
+  /** Pijltjes, Home en End wisselen van tab, zoals bij een tablist hoort. */
+  function onTabKey(event: React.KeyboardEvent<HTMLButtonElement>) {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    const edge = event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : -1;
+    if (step === 0 && edge === -1) return;
+    event.preventDefault();
+    const index = TABS.findIndex((item) => item.id === tab);
+    const next = edge >= 0 ? edge : (index + step + TABS.length) % TABS.length;
+    setTab(TABS[next].id);
+    const buttons = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+      '[role="tab"]',
+    );
+    buttons?.[next]?.focus();
+  }
+
   return (
     <div className="shell">
       <header className="topbar">
@@ -203,14 +218,19 @@ export default function App() {
 
         <ApaCheatSheet />
 
-        <nav className="tabs" aria-label="Onderdelen van de tool">
+        <nav className="tabs" role="tablist" aria-label="Onderdelen van de tool">
           {TABS.map((item, index) => (
             <button
               key={item.id}
               type="button"
+              role="tab"
+              id={`tab-${item.id}`}
+              aria-selected={tab === item.id}
+              aria-controls={`panel-${item.id}`}
+              tabIndex={tab === item.id ? 0 : -1}
               className={`tab${tab === item.id ? ' is-active' : ''}`}
               onClick={() => setTab(item.id)}
-              aria-current={tab === item.id ? 'page' : undefined}
+              onKeyDown={onTabKey}
             >
               <span className="tab-num" aria-hidden="true">
                 {index + 1}
@@ -226,7 +246,14 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="tab-panel" hidden={tab !== 'analyse'}>
+        <div
+          className="tab-panel"
+          role="tabpanel"
+          id="panel-analyse"
+          aria-labelledby="tab-analyse"
+          tabIndex={0}
+          hidden={tab !== 'analyse'}
+        >
           <Analyzer
             entries={entries}
             active={tab === 'analyse'}
@@ -235,10 +262,24 @@ export default function App() {
             onText={setDocText}
           />
         </div>
-        <div className="tab-panel" hidden={tab !== 'voorbeelden'}>
+        <div
+          className="tab-panel"
+          role="tabpanel"
+          id="panel-voorbeelden"
+          aria-labelledby="tab-voorbeelden"
+          tabIndex={0}
+          hidden={tab !== 'voorbeelden'}
+        >
           <SourceExplorer onAdd={addEntry} prefill={prefill} />
         </div>
-        <div className="tab-panel" hidden={tab !== 'lijst'}>
+        <div
+          className="tab-panel"
+          role="tabpanel"
+          id="panel-lijst"
+          aria-labelledby="tab-lijst"
+          tabIndex={0}
+          hidden={tab !== 'lijst'}
+        >
           <ReferenceList
             entries={entries}
             text={docText}
@@ -256,7 +297,14 @@ export default function App() {
             onAdd={addEntry}
           />
         </div>
-        <div className="tab-panel" hidden={tab !== 'uitleg'}>
+        <div
+          className="tab-panel"
+          role="tabpanel"
+          id="panel-uitleg"
+          aria-labelledby="tab-uitleg"
+          tabIndex={0}
+          hidden={tab !== 'uitleg'}
+        >
           <Guide />
         </div>
 

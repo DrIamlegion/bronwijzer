@@ -72,8 +72,8 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid #0b2a22;
+  outline-offset: 3px;
 }
 
 .sr-only {
@@ -342,6 +342,10 @@ button {
 
 .tab.is-active .tab-title {
   color: var(--accent-strong);
+}
+
+.tab.is-active .tab-sub {
+  color: #4f5248;
 }
 
 .tab-sub {
@@ -701,6 +705,15 @@ button {
 
 .sent.is-active {
   box-shadow: 0 0 0 2px var(--accent);
+}
+
+.sent-ok {
+  margin-left: 2px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--complete);
+  vertical-align: super;
 }
 
 .sent-num {
@@ -1454,7 +1467,7 @@ button {
   display: block;
   margin-top: 3px;
   padding-left: 1.7em;
-  color: #a19d90;
+  color: var(--muted);
   font-size: 10.5px;
 }
 
@@ -3437,4 +3450,165 @@ html.is-reading .auto-source-ref {
 
 html.is-reading .prompt-copy-note {
   font-size: 14px;
+}
+
+/* ------------------- APA-regel met fout- en goedvoorbeeld ------------------- */
+
+.apa-rule {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffdf9;
+}
+
+.apa-rule > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 9px 11px;
+  color: var(--accent-strong);
+  font-size: 11.8px;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  list-style: none;
+}
+
+.apa-rule > summary::-webkit-details-marker {
+  display: none;
+}
+
+.apa-rule > summary::after {
+  content: '⌄';
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.apa-rule[open] > summary::after {
+  content: '⌃';
+}
+
+.apa-rule-meta {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.apa-rule-body {
+  padding: 0 11px 11px;
+}
+
+.apa-rule-line {
+  margin: 0 0 7px;
+  color: var(--ink-soft);
+  font-size: 12.3px;
+  line-height: 1.55;
+}
+
+.apa-rule-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apa-rule-example {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fbfaf6;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.apa-rule-mark {
+  flex: none;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.apa-rule-example strong {
+  font-weight: 600;
+}
+
+.apa-rule-example--wrong {
+  border-color: #eccbbc;
+  background: #fdefe9;
+}
+
+.apa-rule-example--wrong .apa-rule-mark {
+  color: var(--danger);
+}
+
+.apa-rule-example--right {
+  border-color: #bcd8ca;
+  background: #f1faf5;
+}
+
+.apa-rule-example--right .apa-rule-mark {
+  color: var(--accent);
+}
+
+html.is-reading .apa-rule > summary {
+  font-size: 14px;
+}
+
+html.is-reading .apa-rule-line,
+html.is-reading .apa-rule-example {
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* Minimaal 44 px tikruimte op een telefoon. */
+@media (max-width: 640px) {
+  .btn,
+  .copy-btn,
+  .copyblock,
+  .read-toggle,
+  .advice-filter button,
+  .tab,
+  .apa-rule > summary,
+  .cheatsheet-summary,
+  .source-box > summary,
+  .coverage-link,
+  .footer-link,
+  .toast-link {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .field input,
+  .field select,
+  .finder-form input,
+  .catalog-select select {
+    min-height: 44px;
+  }
+
+  .focus-switch,
+  .legend-filter {
+    min-height: 44px;
+  }
+
+  .focus-switch input,
+  .legend-filter input {
+    width: 20px;
+    height: 20px;
+  }
+
+  .coverage-link,
+  .footer-link,
+  .toast-link {
+    display: inline-flex;
+    align-items: center;
+  }
 }
