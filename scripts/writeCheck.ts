@@ -9,11 +9,14 @@
  */
 import {
   hasFormalTone,
+  hasPassiveVoice,
   hasSourceSignal,
+  hasVagueWord,
   localInsights,
   paraphrasePrompt,
   paraphraseStarters,
 } from '../src/lib/ai';
+import type { Insight } from '../src/lib/ai';
 import type { Analysis, Sentence } from '../src/lib/analyze';
 
 type Case = {
@@ -102,6 +105,51 @@ const CASES: Case[] = [
   },
 ];
 
+/** Zinnen met en zonder lijdende vorm. */
+const PASSIVE_CASES: { text: string; passive: boolean; note?: string }[] = [
+  { text: 'Het rapport wordt gemaakt door twee studenten.', passive: true },
+  { text: 'De cijfers werden bepaald door het CBS.', passive: true },
+  { text: 'De opdracht werd gemaakt in de les.', passive: true },
+  { text: 'De regels worden bepaald door de school.', passive: true },
+  {
+    text: 'De student wordt later dokter.',
+    passive: false,
+    note: '“dokter” is geen voltooid deelwoord.',
+  },
+  { text: 'Ik maak het rapport vandaag af.', passive: false },
+  { text: 'Wij bespreken de resultaten in de les.', passive: false },
+  { text: 'De school bepaalt de regels.', passive: false },
+];
+
+/** Zinnen met en zonder een vaag woord. */
+const VAGUE_CASES: { text: string; vague: boolean; note?: string }[] = [
+  { text: 'Dit is eigenlijk best wel lastig.', vague: true },
+  { text: 'Ik heb nogal wat dingen geleerd.', vague: true },
+  { text: 'Er is een hoop discussie over dit onderwerp.', vague: true },
+  { text: 'Dat ligt op het gebied van gezondheid.', vague: true },
+  { text: 'Wat betreft de stage gaat het goed.', vague: true },
+  {
+    text: 'De resultaten zijn duidelijk.',
+    vague: false,
+    note: '“duidelijk” is geen vaag woord in deze regel.',
+  },
+  { text: 'De docent geeft uitleg over de opdracht.', vague: false },
+  {
+    text: 'Wij oefenen elke week met APA.',
+    vague: false,
+    note: '“elke” staat niet in de lijst met vage woorden.',
+  },
+];
+
+/** Een zin van precies n woorden, om de lengteregel te testen. */
+function words(count: number): string {
+  return Array.from({ length: count }, (_, index) => `woord${index + 1}`).join(' ') + '.';
+}
+
+function card(insights: Insight[], title: string): Insight | undefined {
+  return insights.find((insight) => insight.title === title);
+}
+
 /** Kleine analyse voor localInsights, zonder de hele app te draaien. */
 function analysisFor(paragraphs: string[][]): Analysis {
   let id = 0;
@@ -138,6 +186,28 @@ for (const item of CASES) {
   );
   if (signal !== item.signal) problem(`bron-signaal: ${signal ? 'ja' : 'nee'}`);
   if (formal !== item.formal) problem(`formele toon: ${formal ? 'ja' : 'nee'}`);
+}
+
+// Lijdende vorm: wordt/werden + voltooid deelwoord.
+for (const item of PASSIVE_CASES) {
+  const passive = hasPassiveVoice(item.text);
+  console.log(`${passive === item.passive ? 'goed' : 'FOUT'}: “${item.text}”`);
+  console.log(
+    `  passief ${passive ? 'ja' : 'nee'} (verwacht ${item.passive ? 'ja' : 'nee'})` +
+      `${item.note ? ` — ${item.note}` : ''}`,
+  );
+  if (passive !== item.passive) problem(`passief: ${passive ? 'ja' : 'nee'}`);
+}
+
+// Vage woorden.
+for (const item of VAGUE_CASES) {
+  const vague = hasVagueWord(item.text);
+  console.log(`${vague === item.vague ? 'goed' : 'FOUT'}: “${item.text}”`);
+  console.log(
+    `  vaag woord ${vague ? 'ja' : 'nee'} (verwacht ${item.vague ? 'ja' : 'nee'})` +
+      `${item.note ? ` — ${item.note}` : ''}`,
+  );
+  if (vague !== item.vague) problem(`vaag woord: ${vague ? 'ja' : 'nee'}`);
 }
 
 // De inzichten zelf: een signaal of een formele zin moet een kaart geven.
