@@ -6,6 +6,7 @@ import { SourceExplorer } from './components/SourceExplorer';
 import { ReferenceList } from './components/ReferenceList';
 import { demoEntries } from './lib/demo';
 import { Checklist } from './components/Checklist';
+import { ApaCheatSheet } from './components/ApaCheatSheet';
 import { Guide } from './components/Guide';
 
 const TABS = [
@@ -143,6 +144,8 @@ export default function App() {
             aangepast.
           </p>
         </section>
+
+        <ApaCheatSheet />
 
         <nav className="tabs" aria-label="Onderdelen van de tool">
           {TABS.map((item, index) => (
