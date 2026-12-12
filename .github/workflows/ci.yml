@@ -23,5 +23,8 @@ jobs:
       - name: Controleer de lijstcontrole
         run: npm run check:coverage
 
+      - name: Controleer de schrijfregels
+        run: npm run check:writing
+
       - name: Bouw de app
         run: npm run build
