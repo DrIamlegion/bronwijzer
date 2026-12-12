@@ -37,7 +37,9 @@ export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: P
     () => (text.trim() ? checkCoverage(text, entries) : null),
     [text, entries],
   );
-  const gaps = coverage ? coverage.missingInList.length + coverage.missingInText.length : 0;
+  const gaps = coverage
+    ? coverage.missingInList.length + coverage.partial.length + coverage.missingInText.length
+    : 0;
 
   return (
     <div className="list-view">
@@ -156,6 +158,22 @@ export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: P
               na, want een verwijzing kan ook anders geschreven zijn.
             </p>
             <div className="coverage-grid">
+              {coverage.partial.length > 0 && (
+                <div className="coverage-group coverage-group--wide">
+                  <h3>Onvolledige verwijzing</h3>
+                  <ul className="coverage-list">
+                    {coverage.partial.slice(0, 8).map((citation) => (
+                      <li key={`${citation.name}-${citation.year}`}>
+                        {citation.label}
+                        <span className="coverage-hint"> — {citation.fix}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {coverage.partial.length > 8 && (
+                    <p className="mini-hint">En nog {coverage.partial.length - 8} meer.</p>
+                  )}
+                </div>
+              )}
               <div className="coverage-group">
                 <h3>In de tekst, niet in de lijst</h3>
                 {coverage.missingInList.length === 0 ? (
