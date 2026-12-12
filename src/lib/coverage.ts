@@ -23,7 +23,7 @@ const YEAR_ONLY = /^(?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)$/i;
 
 /** Woorden die vaak voor een auteursnaam staan, maar er niet bij horen. */
 const LEAD_IN =
-  /^(?:zie\s+ook|zie|vgl\.?|vergelijk|bijvoorbeeld|bijv\.?|zoals|volgens|uit|in|bij|aldus|het\s+rapport\s+van|het\s+onderzoek\s+van|onderzoek\s+van|rapport\s+van|de\s+cijfers\s+van)\s+/i;
+  /^(?:zie\s+ook|zie|vgl\.?|vergelijk|bijvoorbeeld|bijv\.?|zoals|volgens|ook|en|maar|daarnaast|tevens|bovendien|uit|in|bij|aldus|het\s+rapport\s+van|het\s+onderzoek\s+van|onderzoek\s+van|rapport\s+van|de\s+cijfers\s+van)\s+/i;
 
 /** "et al." hoort niet bij de achternaam. */
 const ET_AL = /\s+(?:et\s+al\.?|e\.\s?a\.)$/i;
