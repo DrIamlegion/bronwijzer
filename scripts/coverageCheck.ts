@@ -386,6 +386,21 @@ const CASES: Case[] = [
     citations: 1,
   },
   {
+    name: 'naam met komma breekt over een pagina-einde',
+    text: [
+      'Dit blijkt uit onderzoek (Ministerie van Onderwijs, Cultuur en Wetenschap,',
+      'De digitale kloof in het Nederlandse onderwijs pagina 1',
+      '',
+      '2023). Daarna volgt meer tekst.',
+    ].join('\n'),
+    list: [
+      'Ministerie van Onderwijs, Cultuur en Wetenschap. (2023). Beleidskader digitaal onderwijs. OCW.',
+    ],
+    left: 0,
+    right: 0,
+    citations: 1,
+  },
+  {
     name: 'een auteur breekt over een pagina-einde',
     text: [
       'Dit blijkt uit onderzoek (Jansen,',
