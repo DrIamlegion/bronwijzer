@@ -440,6 +440,9 @@ for (const item of CASES) {
     );
   }
   if (!same) problem(`${item.name}: melding zonder “${item.shows}”`);
+  if (item.citations !== undefined && result.citations.length !== item.citations) {
+    problem(`${item.name}: ${result.citations.length} verwijzingen, verwacht ${item.citations}`);
+  }
   if (!rightOk) problem(`${item.name}: melding rechts zonder “${item.rightShows}”`);
 }
 
