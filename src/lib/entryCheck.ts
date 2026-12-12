@@ -24,6 +24,10 @@ function hasLink(plain: string): boolean {
   return URL.test(plain) || /doi\.org\//i.test(plain);
 }
 
+/** Een adres zonder https://, zoals www.example.nl of voorbeeld.nl/artikel. */
+const LINK_LIKE =
+  /(?:^|[\s(])(?:www\.[^\s)]+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:nl|com|org|be|eu|io|net|de|uk|edu)(?:\/\S*)?)/i;
+
 /** Een link moet met https:// beginnen; een DOI moet met 10. en vier cijfers beginnen. */
 function validLink(plain: string): boolean {
   const links = plain.match(/https?:\/\/[^\s]+/gi) ?? [];
@@ -118,7 +122,11 @@ export function checkEntry(entry: ListEntry): EntryCheck {
   // Bron die bij het type hoort.
   if (kind === 'web' || kind === 'media') {
     if (!has('url') && !hasLink(plain)) {
-      problems.push('URL ontbreekt — voeg het volledige webadres toe.');
+      problems.push(
+        LINK_LIKE.test(plain)
+          ? 'De URL lijkt niet volledig — laat hem met https:// beginnen.'
+          : 'URL ontbreekt — voeg het volledige webadres toe.',
+      );
     } else if (hasLink(plain) && !validLink(plain)) {
       problems.push('De URL lijkt niet volledig — laat hem met https:// beginnen.');
     }
@@ -146,8 +154,13 @@ export function checkEntry(entry: ListEntry): EntryCheck {
     }
   }
 
-  if (kind === 'book') {
-    if (!rest && !has('uitgever')) {
+  if (kind === 'book' && !rest && !has('uitgever')) {
+    // Zonder punt tussen titel en uitgever is de uitgever geen apart deel.
+    // Dan is de punt de eerste fout, niet de uitgever.
+    const lastWord = title.trim().split(/\s+/).pop() ?? '';
+    if (/\s/.test(title.trim()) && /^[A-ZÀ-Ý]/.test(lastWord)) {
+      problems.push('Punt na de titel ontbreekt — zet een punt tussen de titel en de uitgever.');
+    } else {
       problems.push('Uitgever ontbreekt — voeg de naam van de uitgeverij toe.');
     }
   }
