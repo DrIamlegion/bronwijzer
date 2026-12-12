@@ -583,6 +583,68 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
           )}
 
           {visibleAdvices.length > 0 && (
+            <div className="focus-controls">
+              <label className="focus-switch">
+                <input
+                  type="checkbox"
+                  checked={focusOn}
+                  onChange={(event) => setFocusMode(event.target.checked)}
+                />
+                <span>Focusmodus (1 punt tegelijk)</span>
+              </label>
+              {focusOn && (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--xs"
+                  onClick={() => setFocusMode(false)}
+                >
+                  Toon alle kaarten
+                </button>
+              )}
+            </div>
+          )}
+
+          {focusOn && visibleAdvices.length > 0 && (
+            <div className="focus-progress">
+              <div className="focus-progress-head">
+                <span className="focus-progress-text">
+                  Punt {currentFocus + 1} van {visibleAdvices.length} —{' '}
+                  {allDone ? 'Je hebt alle punten bekeken. Top!' : 'Je bent goed op weg!'}
+                </span>
+                <span className="focus-progress-count">{doneCount} afgevinkt</span>
+              </div>
+              <div
+                className="focus-bar"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={visibleAdvices.length}
+                aria-valuenow={currentFocus + 1}
+                aria-label="Voortgang van de adviezen"
+              >
+                <span style={{ width: `${((currentFocus + 1) / visibleAdvices.length) * 100}%` }} />
+              </div>
+              <div className="focus-nav">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => step(-1)}
+                  disabled={currentFocus === 0}
+                >
+                  ‹ Vorige
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--primary btn--sm"
+                  onClick={() => step(1)}
+                  disabled={currentFocus >= visibleAdvices.length - 1}
+                >
+                  Volgende punt ›
+                </button>
+              </div>
+            </div>
+          )}
+
+          {visibleAdvices.length > 0 && !focusOn && (
             <div className="advice-nav">
               <button
                 type="button"
@@ -691,7 +753,7 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
             </div>
           )}
 
-          {visibleAdvices.map((advice) => {
+          {shownAdvices.map((advice) => {
             const sentence = analysis.paragraphs
               .flatMap((paragraph) => paragraph.sentences)
               .find((item) => item.id === advice.sentenceId);
@@ -723,6 +785,13 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                 </div>
 
                 <p className="advice-sentence">“{sentenceText}”</p>
+
+                {linkInText(sentenceText) && (
+                  <AutoSource
+                    link={linkInText(sentenceText)}
+                    onUse={(found) => useFoundSource(advice, found)}
+                  />
+                )}
 
                 <SourceFinder
                   sentence={sentenceText}
@@ -843,6 +912,17 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
                       </button>
                     )}
                   </div>
+                </div>
+
+                <div className="advice-done">
+                  <button
+                    type="button"
+                    className={`btn btn--ghost btn--sm${handled[advice.sentenceId] ? ' is-done' : ''}`}
+                    onClick={() => markHandled(advice)}
+                  >
+                    {handled[advice.sentenceId] ? 'Afgevinkt ✓' : 'Afgevinkt / Overslaan'}
+                  </button>
+                  <span className="mini-hint">Klaar met dit punt? Ga dan naar het volgende.</span>
                 </div>
               </article>
             );
