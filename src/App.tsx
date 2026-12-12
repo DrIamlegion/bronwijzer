@@ -55,6 +55,10 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('analyse');
   const [entries, setEntries] = useState<ListEntry[]>(loadEntries);
   const [docText, setDocText] = useState('');
+  const [focus, setFocus] = useState<{ index: number; key: number } | null>(null);
+  const [prefill, setPrefill] = useState<{ author: string; year: string; key: number } | null>(
+    null,
+  );
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -167,12 +171,13 @@ export default function App() {
           <Analyzer
             entries={entries}
             active={tab === 'analyse'}
+            focus={focus}
             onAdd={addEntry}
             onText={setDocText}
           />
         </div>
         <div className="tab-panel" hidden={tab !== 'voorbeelden'}>
-          <SourceExplorer onAdd={addEntry} />
+          <SourceExplorer onAdd={addEntry} prefill={prefill} />
         </div>
         <div className="tab-panel" hidden={tab !== 'lijst'}>
           <ReferenceList
@@ -181,6 +186,14 @@ export default function App() {
             onRemove={removeEntry}
             onAddDemo={addDemo}
             onClear={clearList}
+            onJump={(index) => {
+              setTab('analyse');
+              setFocus({ index, key: Date.now() });
+            }}
+            onPrefill={(author, year) => {
+              setTab('voorbeelden');
+              setPrefill({ author, year, key: Date.now() });
+            }}
           />
         </div>
         <div className="tab-panel" hidden={tab !== 'uitleg'}>
