@@ -12,6 +12,9 @@ export type TextCitation = { label: string; name: string; year: string };
 /** Een verwijzing die niet in de lijst staat, met de reden als die bekend is. */
 export type MissingCitation = TextCitation & { hint?: string };
 
+/** Een verwijzing die bij twee auteurs maar één naam noemt, met de juiste vorm. */
+export type PartialCitation = TextCitation & { fix: string };
+
 const YEAR_ONLY = /^(?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)$/i;
 
 /** Woorden die vaak voor een auteursnaam staan, maar er niet bij horen. */
@@ -119,6 +122,8 @@ export type Coverage = {
   citations: TextCitation[];
   /** Verwijzingen in de tekst zonder regel in de lijst. */
   missingInList: MissingCitation[];
+  /** Verwijzingen die maar één van de twee auteurs noemen. */
+  partial: PartialCitation[];
   /** Regels in de lijst die nergens in de tekst staan. */
   missingInText: ListEntry[];
 };
@@ -126,23 +131,44 @@ export type Coverage = {
 export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
   const citations = textCitations(text);
   const identities = entries.map((entry) => ({ entry, ...identityOf(entry) }));
+  const used = new Set<string>();
+  const missingInList: MissingCitation[] = [];
+  const partial: PartialCitation[] = [];
 
-  const missingInList = citations
-    .filter((citation) => !identities.some((item) => sameSource(citation, item)))
-    .map((citation) => {
-      // Staat de naam wel in de lijst, maar met een ander jaar? Zeg dat erbij.
-      const nameMatch = identities.find((item) =>
-        item.surnames.some((surname) => matchesName(citation.name, surname)),
-      );
-      const hint = nameMatch?.year
-        ? `staat in je lijst met ${nameMatch.year}`
-        : undefined;
-      return { ...citation, hint };
-    });
+  for (const citation of citations) {
+    const hits = identities.filter((item) => sameSource(citation, item));
+    if (hits.length > 0) {
+      hits.forEach((item) => used.add(item.entry.id));
+      continue;
+    }
+
+    // Noemt de tekst bij een bron met twee auteurs maar één naam, met het juiste jaar?
+    const half = identities.find(
+      (item) =>
+        item.surnames.length === 2 &&
+        matchesYear(citation.year, item.year) &&
+        item.surnames.filter((surname) => matchesName(citation.name, surname)).length === 1,
+    );
+    if (half) {
+      used.add(half.entry.id);
+      partial.push({
+        ...citation,
+        fix: `noem beide namen: ${half.surnames.join(' & ')} (${citation.year})`,
+      });
+      continue;
+    }
+
+    // Staat de naam wel in de lijst, maar met een ander jaar? Zeg dat erbij.
+    const nameMatch = identities.find((item) =>
+      item.surnames.some((surname) => matchesName(citation.name, surname)),
+    );
+    const hint = nameMatch?.year ? `staat in je lijst met ${nameMatch.year}` : undefined;
+    missingInList.push({ ...citation, hint });
+  }
 
   const missingInText = identities
-    .filter((item) => !citations.some((citation) => sameSource(citation, item)))
+    .filter((item) => !used.has(item.entry.id))
     .map((item) => item.entry);
 
-  return { citations, missingInList, missingInText };
+  return { citations, missingInList, partial, missingInText };
 }
