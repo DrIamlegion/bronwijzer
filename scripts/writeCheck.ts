@@ -112,9 +112,54 @@ const PASSIVE_CASES: { text: string; passive: boolean; note?: string }[] = [
   { text: 'De opdracht werd gemaakt in de les.', passive: true },
   { text: 'De regels worden bepaald door de school.', passive: true },
   {
+    text: 'De resultaten worden besproken.',
+    passive: true,
+    note: '“besproken” eindigt op -en, niet op t of d.',
+  },
+  {
+    text: 'De afspraak wordt afgemaakt door de docent.',
+    passive: true,
+    note: '“ge” staat midden in het woord.',
+  },
+  {
+    text: 'Het voorstel wordt meegenomen naar de vergadering.',
+    passive: true,
+    note: '“ge” staat midden in het woord.',
+  },
+  {
+    text: 'De taken worden gedaan in de les.',
+    passive: true,
+    note: '“gedaan” eindigt op -n.',
+  },
+  {
     text: 'De student wordt later dokter.',
     passive: false,
     note: '“dokter” is geen voltooid deelwoord.',
+  },
+  {
+    text: 'Het wordt een lange dag.',
+    passive: false,
+    note: '“een” is geen voltooid deelwoord.',
+  },
+  {
+    text: 'Wordt het morgen warm?',
+    passive: false,
+    note: '“het” eindigt op t, maar is geen voltooid deelwoord.',
+  },
+  {
+    text: 'De uitslag wordt bekend.',
+    passive: false,
+    note: '“bekend” is een bijvoeglijk naamwoord.',
+  },
+  {
+    text: 'Hij wordt beroemd.',
+    passive: false,
+    note: '“beroemd” is een bijvoeglijk naamwoord.',
+  },
+  {
+    text: 'De resultaten worden goed.',
+    passive: false,
+    note: '“goed” heeft geen voorvoegsel van een deelwoord.',
   },
   { text: 'Ik maak het rapport vandaag af.', passive: false },
   { text: 'Wij bespreken de resultaten in de les.', passive: false },
