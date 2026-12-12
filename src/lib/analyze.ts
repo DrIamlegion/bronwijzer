@@ -190,10 +190,10 @@ function judge(sentence: string): Verdict | null {
     return {
       kind: 'quote',
       group: 'action',
-      badge: 'Letterlijk citaat',
+      badge: 'Letterlijk overnemen (citaat)',
       reason:
-        'Deze zin bevat een letterlijk citaat tussen aanhalingstekens. Je hebt de woorden van iemand anders overgenomen, dus er hoort een bron bij met paginanummer of tijdstempel.',
-      hint: 'Citaat: aanhalingstekens + auteur + jaar + pagina. Parafrase: eigen woorden, geen aanhalingstekens, wel auteur + jaar.',
+        'Goed dat je iemands woorden letterlijk gebruikt! Zet die woorden tussen aanhalingstekens en noem de auteur, het jaar en de pagina. Bij audio of video noem je een tijdstempel.',
+      hint: 'Citaat: aanhalingstekens + auteur + jaar + pagina. In eigen woorden? Dan geen aanhalingstekens, maar wel auteur + jaar.',
       severity: 100,
       hasCitation: false,
     };
@@ -205,8 +205,8 @@ function judge(sentence: string): Verdict | null {
       group: 'action',
       badge: 'Losse URL',
       reason:
-        'In de lopende tekst staat een kaal webadres. Een lezer kan daar niet uit opmaken welke bron het is. De URL hoort in je literatuurlijst, niet in de zin.',
-      hint: 'Noem in de tekst de auteur en het jaar, en zet de volledige URL in je literatuurlijst.',
+        'Een link is een goede start, maar de lezer ziet nu niet welke bron het is. Noem in de tekst de auteur en het jaar. De volledige link hoort in je literatuurlijst.',
+      hint: 'In de tekst: (Auteur, jaar). In je literatuurlijst: de volledige URL.',
       severity: 95,
       hasCitation: false,
     };
@@ -216,10 +216,10 @@ function judge(sentence: string): Verdict | null {
     return {
       kind: 'incomplete',
       group: 'action',
-      badge: 'Onvolledige verwijzing',
+      badge: 'Verwijzing nog niet af',
       reason:
-        'Er staat al een bron bij dit citaat, maar het paginanummer ontbreekt. Bij een letterlijk citaat is het paginanummer verplicht (bij audio of video: een tijdstempel).',
-      hint: 'Vul de pagina aan: (De Vries, 2024, p. 18).',
+        'Goed bezig, je hebt de bron al genoemd! Voeg alleen nog het paginanummer toe. Bij audio of video gebruik je een tijdstempel.',
+      hint: 'Bijna klaar: (De Vries, 2024, p. 18).',
       severity: 90,
       hasCitation: true,
     };
@@ -232,10 +232,10 @@ function judge(sentence: string): Verdict | null {
     return {
       kind: 'claim',
       group: 'recommend',
-      badge: 'Feitelijke claim',
+      badge: 'Feit of cijfer',
       reason:
-        'Deze zin noemt een concreet cijfer. De lezer moet kunnen controleren waar dat cijfer vandaan komt, dus de bron hoort in de tekst te staan.',
-      hint: 'Geen eigen meting? Dan is dit een bron die je moet vermelden.',
+        'Je noemt een cijfer. Mooi, want zo wordt je tekst concreet. Zet er de bron bij, dan kan de lezer controleren waar het cijfer vandaan komt.',
+      hint: 'Komt het cijfer niet uit je eigen onderzoek? Noem dan de bron in de tekst.',
       severity: 85,
       hasCitation: false,
     };
@@ -246,9 +246,9 @@ function judge(sentence: string): Verdict | null {
     return {
       kind: 'claim',
       group: 'recommend',
-      badge: 'Feitelijke claim',
+      badge: 'Feit of cijfer',
       reason:
-        'Deze zin doet een feitelijke uitspraak of verwijst naar onderzoek. Zulke informatie komt niet uit jezelf; noem de bron die je hebt gebruikt.',
+        'Deze zin noemt een feit of verwijst naar onderzoek. Voeg de bron toe, dan kan de lezer verder lezen en zelf controleren.',
       hint: 'Ook een samenvatting van een onderzoek krijgt een bron in de tekst.',
       severity: 80,
       hasCitation: false,
@@ -259,10 +259,10 @@ function judge(sentence: string): Verdict | null {
     return {
       kind: 'paraphrase',
       group: 'recommend',
-      badge: 'Parafrase',
+      badge: 'In eigen woorden (parafrase)',
       reason:
-        'Deze zin klinkt als een samenvatting in eigen woorden. Een parafrase krijgt geen aanhalingstekens, maar wel een verwijzing naar de bron en het jaar.',
-      hint: 'Parafrase: eigen woorden, geen aanhalingstekens, wel (Auteur, jaar).',
+        'Deze zin klinkt als een samenvatting in je eigen woorden. Zet er de auteur en het jaar bij. Aanhalingstekens zijn hier niet nodig.',
+      hint: 'In eigen woorden: geen aanhalingstekens, wel (Auteur, jaar).',
       severity: 70,
       hasCitation: false,
     };
@@ -272,10 +272,10 @@ function judge(sentence: string): Verdict | null {
     return {
       kind: 'incomplete',
       group: 'action',
-      badge: 'Onvolledige verwijzing',
+      badge: 'Verwijzing nog niet af',
       reason:
-        'Er staat een jaartal tussen haakjes, maar de naam van de auteur ontbreekt. Zonder auteur kan de lezer de bron niet vinden.',
-      hint: 'Vul de auteur aan: (De Vries, 2024).',
+        'Je hebt al een jaartal staan. Voeg ook de achternaam van de auteur toe, dan kan de lezer de bron vinden.',
+      hint: 'Maak de verwijzing af: (De Vries, 2024).',
       severity: 75,
       hasCitation: false,
     };
@@ -290,8 +290,8 @@ function judge(sentence: string): Verdict | null {
       group: 'recommend',
       badge: 'Controleer de bron',
       reason:
-        'Deze lange zin kan informatie uit een bron bevatten. Controleer of de inhoud van jou is. Zo niet, voeg dan een verwijzing toe.',
-      hint: 'Bij twijfel: parafraseer in je eigen woorden én noem de bron.',
+        'Deze lange zin kan informatie uit een bron bevatten. Controleer of de inhoud echt van jou is. Zo niet, noem dan de bron.',
+      hint: 'Bij twijfel: schrijf het in je eigen woorden én noem de bron.',
       severity: 25,
       hasCitation: false,
     };
@@ -300,4 +300,4 @@ function judge(sentence: string): Verdict | null {
   return null;
 }
 
-export const SAMPLE_TEXT = `Steeds meer Nederlanders regelen hun zaken online. Uit onderzoek van het CBS blijkt dat 78% van de volwassenen in 2024 minstens één keer per week iets via internet koopt. "Digitale vaardigheden zijn inmiddels net zo belangrijk als lezen en schrijven" (De Vries, 2024). Volgens De Vries (2024, p. 18) hebben ouderen meer moeite met nieuwe applicaties. Onderzoekers waarschuwen dat het verschil tussen jong en oud groter wordt. In het rapport van de Adviesraad staat dat gemeenten extra cursussen moeten aanbieden (Adviesraad, 2023, p. 12). "De overheid moet hierin een grotere rol nemen." Het is algemeen bekend dat scholing helpt tegen eenzaamheid. Meer cijfers staan op https://www.cbs.nl.`;
+export const SAMPLE_TEXT = `Steeds meer hbo-studenten hebben last van stress tijdens hun stage. Uit een enquête onder 1200 studenten blijkt dat 62% zich weleens overweldigd voelt door school en stage tegelijk. "Studenten hebben meer begeleiding nodig bij de start van hun stage" (Bakker, 2023). Volgens Jansen en De Vries (2022) helpt een vaste contactpersoon op de stageplek het meest. Ook blijkt dat studenten met een eigen leerdoel zich sneller thuis voelen op de werkplek. De studentenraad schrijft dat de begeleiding per opleiding erg verschilt. Het aantal studenten met een burn-outklacht is gestegen naar 28%. Meer informatie staat op https://www.studentenwelzijn.nl.`;
