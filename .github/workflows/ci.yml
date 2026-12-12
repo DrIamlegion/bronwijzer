@@ -1,0 +1,27 @@
+name: Controle
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Haal de code op
+        uses: actions/checkout@v4
+
+      - name: Zet Node.js klaar
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Installeer de pakketten
+        run: npm ci
+
+      - name: Controleer de lijstcontrole
+        run: npm run check:coverage
+
+      - name: Bouw de app
+        run: npm run build
