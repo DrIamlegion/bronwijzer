@@ -2671,6 +2671,39 @@ button {
   color: var(--ink-soft);
 }
 
+.coverage-line {
+  display: block;
+}
+
+.coverage-snippet {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.coverage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 1px;
+}
+
+.coverage-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.coverage-link:hover {
+  text-decoration: none;
+}
+
 .guide {
   display: flex;
   flex-direction: column;
