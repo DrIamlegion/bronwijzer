@@ -11,6 +11,7 @@
  */
 import { checkCoverage } from '../src/lib/coverage';
 import type { ListEntry } from '../src/lib/types';
+import { THESIS_LIST, THESIS_TEXT } from './thesisSample';
 
 function entry(plain: string): ListEntry {
   return { id: plain, runs: [{ text: plain }], plain, sortKey: '', origin: 'controle' };
@@ -50,6 +51,8 @@ type Case = {
   shows?: string;
   /** Tekst die bij een melding rechts moet staan. */
   rightShows?: string;
+  /** Aantal gevonden verwijzingen, om dubbele meldingen te vangen. */
+  citations?: number;
 };
 
 const CASES: Case[] = [
@@ -331,6 +334,38 @@ const CASES: Case[] = [
     listIssues: 1,
     shows: 'staat twee keer in je lijst',
   },
+  {
+    name: 'organisatie met afkorting tussen haakjes',
+    text: 'Volgens het Centraal Bureau voor de Statistiek (CBS, 2024) groeit het gebruik. De cijfers van het CBS (2024) bevestigen dat.',
+    list: ['Centraal Bureau voor de Statistiek (CBS). (2024). Internetgebruik jongeren. CBS.'],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'orgaan met komma in de naam, lopende tekst',
+    text: 'Het Ministerie van Onderwijs, Cultuur en Wetenschap (2023) stelt regels. Die regels gelden voor alle scholen (Ministerie van Onderwijs, Cultuur en Wetenschap, 2023).',
+    list: [
+      'Ministerie van Onderwijs, Cultuur en Wetenschap. (2023). Beleidskader digitaal onderwijs. OCW.',
+    ],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'dezelfde bron tien keer genoemd: één verwijzing',
+    text: 'Dit blijkt (Jansen, 2020). Jansen (2020) schrijft dit. En dit (Jansen, 2020). Nogmaals (Jansen, 2020). Ook hier (Jansen, 2020).',
+    list: ['Jansen, J. (2020). Eerste stuk.'],
+    left: 0,
+    right: 0,
+    citations: 1,
+  },
+  {
+    name: 'scriptie van ruim duizend woorden',
+    text: THESIS_TEXT,
+    list: THESIS_LIST,
+    left: 0,
+    right: 0,
+    citations: 23,
+  },
 ];
 
 let problems = 0;
@@ -357,7 +392,8 @@ for (const item of CASES) {
     right === item.right &&
     part === (item.partial ?? 0) &&
     yearless === (item.yearless ?? 0) &&
-    issues === (item.listIssues ?? 0);
+    issues === (item.listIssues ?? 0) &&
+    (item.citations === undefined || result.citations.length === item.citations);
   const messages = [
     ...result.missingInList,
     ...result.partial,
