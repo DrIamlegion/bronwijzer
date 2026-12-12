@@ -337,7 +337,7 @@ export function buildFoundReference(found: FoundSource): {
   } else if (found.kind === 'web') {
     reference = runs(
       lead,
-      italic(title),
+      italic(clean(found.title).replace(/[.?!]$/, '')),
       found.container ? `. ${found.container}` : '',
       link
         ? year === 'z.d.'

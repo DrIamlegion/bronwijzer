@@ -3101,3 +3101,196 @@ html.is-reading .copyblock-hint {
     display: none;
   }
 }
+
+/* ------------------------------ Focusmodus ------------------------------ */
+
+.focus-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.focus-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.focus-switch input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.focus-progress {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.focus-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.focus-progress-text {
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.focus-progress-count {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.focus-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.focus-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.focus-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.focus-nav .btn {
+  flex: 1;
+  padding: 10px 14px;
+  font-size: 13.5px;
+}
+
+.advice-done {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.advice-done .btn.is-done {
+  border-color: #bcd8ca;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* -------------------------- Automatisch opgehaald ------------------------- */
+
+.auto-source {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #bcd8ca;
+  border-radius: 10px;
+  background: #f4faf6;
+}
+
+.auto-source--soft {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.auto-source-title {
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+
+.auto-source--soft .auto-source-title {
+  color: var(--muted);
+}
+
+.auto-source-main {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.auto-source-meta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.auto-source-ref {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.auto-source-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.year-letter-hint {
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+/* In de leesmodus blijft de focusmodus rustig en groot. */
+html.is-reading .focus-progress-text,
+html.is-reading .focus-switch {
+  font-size: 15px;
+}
+
+html.is-reading .auto-source-main {
+  font-size: 15px;
+}
+
+html.is-reading .auto-source-ref {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .focus-nav {
+    flex-direction: column;
+  }
+}
