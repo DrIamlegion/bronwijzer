@@ -62,6 +62,18 @@ export function hasFormalTone(text: string): boolean {
   return FORMAL.test(text);
 }
 
+/** Staat de zin in de lijdende vorm: wordt/werden + voltooid deelwoord? */
+export function hasPassiveVoice(text: string): boolean {
+  return /\b(wordt|worden|werd|werden)\s+\w+(t|d)\b/i.test(text);
+}
+
+/** Gebruikt de zin een vaag woord zoals “iets”, “dingen” of “eigenlijk”? */
+export function hasVagueWord(text: string): boolean {
+  return /\b(dingen|iets|eigenlijk|best wel|nogal|een hoop|wat betreft|op het gebied van)\b/i.test(
+    text,
+  );
+}
+
 /** Analyse en schrijftips die altijd werken, zonder sleutel en zonder internet. */
 export function localInsights(analysis: Analysis, text: string): Insight[] {
   if (!text.trim()) return [];
@@ -147,9 +159,7 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
       .map((sentence) => `“${sentence.text.slice(0, 95)}${sentence.text.length > 95 ? '…' : ''}”`),
   });
 
-  const passive = sentences.filter((sentence) =>
-    /\b(wordt|worden|werd|werden)\s+\w+(t|d)\b/i.test(sentence.text),
-  );
+  const passive = sentences.filter((sentence) => hasPassiveVoice(sentence.text));
   insights.push({
     title: 'Actief of passief',
     body:
@@ -163,11 +173,7 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
       .map((sentence) => `“${sentence.text.slice(0, 95)}${sentence.text.length > 95 ? '…' : ''}”`),
   });
 
-  const vague = sentences.filter((sentence) =>
-    /\b(dingen|iets|eigenlijk|best wel|nogal|een hoop|wat betreft|op het gebied van)\b/i.test(
-      sentence.text,
-    ),
-  );
+  const vague = sentences.filter((sentence) => hasVagueWord(sentence.text));
   if (vague.length > 0) {
     insights.push({
       title: 'Vage woorden',
