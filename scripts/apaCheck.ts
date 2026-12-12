@@ -27,6 +27,7 @@ import {
   yearLabel,
 } from '../src/lib/apa';
 import { checkEntry } from '../src/lib/entryCheck';
+import { importData, parseApaLine, parseBibtex, parseRis } from '../src/lib/import';
 import type { ListEntry } from '../src/lib/types';
 
 let problems = 0;
@@ -306,6 +307,132 @@ const chapterOk = problemsOf(
   'Hoofdstuk uit een verzamelbundel',
 );
 check('hoofdstuk uit een bundel is compleet', chapterOk.length === 0, JSON.stringify(chapterOk));
+
+/* ------------------------- Import: RIS en BibTeX -------------------------- */
+
+const RIS_JOURNAL = `TY  - JOUR
+AU  - Jansen, Jan
+AU  - De Vries, Piet
+TI  - Digitale vaardigheden van ouderen
+JO  - Tijdschrift voor Gerontologie en Geriatrie
+PY  - 2020
+VL  - 30
+IS  - 5
+SP  - 12
+EP  - 13
+DO  - 10.1007/s41189-020-0382-8
+ER  -`;
+
+const BIB_JOURNAL = `@article{jansen2020,
+  author = {Jansen, Jan and de Vries, Piet},
+  title = {Digitale vaardigheden van ouderen},
+  journal = {Tijdschrift voor Gerontologie en Geriatrie},
+  year = {2020},
+  volume = {30},
+  number = {5},
+  pages = {12--13},
+  doi = {10.1007/s41189-020-0382-8}
+}`;
+
+const BIB_BOOK = `@book{boek2020,
+  author = {Jansen, Jan and De Vries, Piet and Bakker, T.},
+  title = {Handboek organisatiekunde},
+  year = {2020},
+  publisher = {Pearson}
+}`;
+
+const BIB_CHAPTER = `@incollection{hoofdstuk2022,
+  author = {Smit, Ans},
+  title = {Cultuur en identiteit},
+  booktitle = {Handboek sociologie},
+  editor = {Jansen, Peter and De Vries, Joost},
+  year = {2022},
+  pages = {145--168},
+  publisher = {Boom}
+}`;
+
+const APA_JOURNAL =
+  'Jansen, J., & De Vries, P. (2020). Digitale vaardigheden van ouderen. Tijdschrift voor Gerontologie en Geriatrie, 30(5), 12–13. https://doi.org/10.1007/s41189-020-0382-8';
+const JOURNAL_REF =
+  'Jansen, J., & De Vries, P. (2020). Digitale vaardigheden van ouderen. Tijdschrift voor Gerontologie en Geriatrie, 30(5), 12–13. https://doi.org/10.1007/s41189-020-0382-8';
+
+function importedPlain(item: ReturnType<typeof parseRis>[number]): string {
+  return importData(item).runs.map((part) => part.text).join('');
+}
+
+const risJournal = parseRis(RIS_JOURNAL)[0];
+check('RIS leest één record', Boolean(risJournal));
+if (risJournal) {
+  equal('RIS-artikel wordt een APA-tijdschriftregel', importedPlain(risJournal), JOURNAL_REF);
+  const data = importData(risJournal);
+  check(
+    'RIS zet de tijdschriftnaam cursief',
+    data.runs.some((part) => part.italic && part.text.startsWith('Tijdschrift voor')),
+  );
+  check('RIS kiest het juiste brontype', data.origin.includes('Tijdschriftartikel'));
+  check(
+    'RIS-regel is compleet volgens checkEntry',
+    checkEntry({ id: 'ris', runs: data.runs, plain: importedPlain(risJournal), sortKey: data.sortKey, origin: data.origin }).ok,
+  );
+}
+
+const bibJournal = parseBibtex(BIB_JOURNAL)[0];
+check('BibTeX leest één record', Boolean(bibJournal));
+if (bibJournal) {
+  equal('BibTeX-artikel wordt dezelfde APA-regel', importedPlain(bibJournal), JOURNAL_REF);
+}
+
+const bibBook = parseBibtex(BIB_BOOK)[0];
+if (bibBook) {
+  equal(
+    'BibTeX-boek met drie auteurs',
+    importedPlain(bibBook),
+    'Jansen, J., De Vries, P., & Bakker, T. (2020). Handboek organisatiekunde. Pearson.',
+  );
+  check('BibTeX-boek heet een boek', importData(bibBook).origin.includes('Boek met 3'));
+} else {
+  problem('BibTeX-boek werd niet gelezen');
+}
+
+const bibChapter = parseBibtex(BIB_CHAPTER)[0];
+if (bibChapter) {
+  equal(
+    'BibTeX-hoofdstuk met redacteuren',
+    importedPlain(bibChapter),
+    'Smit, A. (2022). Cultuur en identiteit. In P. Jansen & J. De Vries (Red.), Handboek sociologie (pp. 145–168). Boom.',
+  );
+} else {
+  problem('BibTeX-hoofdstuk werd niet gelezen');
+}
+
+const apaJournal = parseApaLine(APA_JOURNAL);
+if (apaJournal) {
+  equal('APA-regel wordt opnieuw opgemaakt', importedPlain(apaJournal), JOURNAL_REF);
+} else {
+  problem('APA-regel werd niet gelezen');
+}
+
+check('APA-regel zonder jaar wordt geweigerd', parseApaLine('Jansen, J. Zonder jaar. Boom.') === null);
+
+const risNoPublisher = parseRis(`TY  - BOOK
+AU  - Jansen, Jan
+TI  - Samenwerken aan beleid
+PY  - 2025
+ER  -`)[0];
+if (risNoPublisher) {
+  const data = importData(risNoPublisher);
+  const plain = data.runs.map((part) => part.text).join('');
+  const result = checkEntry({
+    id: 'ris-geen-uitgever',
+    runs: data.runs,
+    plain,
+    sortKey: data.sortKey,
+    origin: data.origin,
+  });
+  check('import zonder uitgever krijgt de melding', mentions(result.problems, 'Uitgever ontbreekt'), JSON.stringify(result.problems));
+} else {
+  problem('RIS-boek zonder uitgever werd niet gelezen');
+}
 
 console.log(problems === 0 ? '\nAlles goed.' : `\n${problems} probleem(en) gevonden.`);
 process.exitCode = problems === 0 ? 0 : 1;

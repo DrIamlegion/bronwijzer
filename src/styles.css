@@ -1473,6 +1473,69 @@ button {
   color: #8a5a1d;
 }
 
+/* ------------------------------ Bron importeren ---------------------------- */
+
+.import-box {
+  display: inline-block;
+}
+
+.import-panel {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfaf4;
+  text-align: left;
+}
+
+.field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(29, 85, 70, 0.12);
+}
+
+.import-list {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12.5px;
+}
+
+.import-note {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+}
+
 .apa-row-actions {
   display: flex;
   align-items: center;

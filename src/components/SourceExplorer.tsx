@@ -5,6 +5,7 @@ import { authorsOf, fetchMetadata } from '../lib/find';
 import type { FoundSource } from '../lib/find';
 import type { Run } from '../lib/types';
 import { CopyBlock, RefText } from './CopyButton';
+import { ImportSource } from './ImportSource';
 import { Info } from './Info';
 
 type Props = {
@@ -139,6 +140,7 @@ export function SourceExplorer({ onAdd, prefill }: Props) {
       </div>
 
       <div className="explorer-main">
+        <ImportSource onAdd={onAdd} />
         <section className="panel panel--lookup">
           <div className="panel-head">
             <div>

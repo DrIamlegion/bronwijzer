@@ -53,6 +53,10 @@ type Case = {
   rightShows?: string;
   /** Aantal gevonden verwijzingen, om dubbele meldingen te vangen. */
   citations?: number;
+  /** Verwacht voorstel bij een bijna-gelijke naam, zoals “Jansen (2020)”. */
+  suggestion?: string;
+  /** Verwacht geen voorstel bij een ontbrekende bron. */
+  noSuggestion?: boolean;
 };
 
 const CASES: Case[] = [
@@ -425,6 +429,62 @@ const CASES: Case[] = [
     citations: 1,
   },
   {
+    name: 'spelfout in de tekst: Janssen tegenover Jansen',
+    text: 'Dit blijkt uit onderzoek (Janssen, 2020).',
+    list: ['Jansen, J. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+    suggestion: 'Jansen (2020)',
+  },
+  {
+    name: 'spelfout in de lijst: Jansen tegenover Janssen',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020).',
+    list: ['Janssen, J. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+    suggestion: 'Janssen (2020)',
+  },
+  {
+    name: 'tussenvoegsel ontbreekt: Vries tegenover De Vries',
+    text: 'Dit blijkt uit onderzoek (Vries, 2020).',
+    list: ['De Vries, P. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+    suggestion: 'De Vries (2020)',
+  },
+  {
+    name: 'twee letters verschil in een lange naam',
+    text: 'Dit blijkt uit onderzoek (Vanderburg, 2020).',
+    list: ['Vandenberg, J. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+    suggestion: 'Vandenberg (2020)',
+  },
+  {
+    name: 'bijna-gelijke naam met een ander jaar: geen voorstel',
+    text: 'Dit blijkt uit onderzoek (Janssen, 2019).',
+    list: ['Jansen, J. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+    noSuggestion: true,
+  },
+  {
+    name: 'te ver uiteen: geen voorstel',
+    text: 'Dit blijkt uit onderzoek (Bakker, 2020).',
+    list: ['Jansen, J. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+    noSuggestion: true,
+  },
+  {
+    name: 'voorstel noemt beide auteurs',
+    text: 'Dit blijkt uit onderzoek (Janssen, 2020).',
+    list: [TWO],
+    left: 1,
+    right: 1,
+    suggestion: 'Jansen & De Vries (2020)',
+  },
+  {
     name: 'scriptie van ruim duizend woorden',
     text: THESIS_TEXT,
     list: THESIS_LIST,
@@ -474,8 +534,14 @@ for (const item of CASES) {
   const rightOk = item.rightShows
     ? result.missingInText.some((missed) => missed.plain.includes(item.rightShows ?? ''))
     : true;
+  const suggestion = result.missingInList[0]?.suggestion;
+  const suggestionOk = item.suggestion
+    ? suggestion?.label === item.suggestion
+    : item.noSuggestion
+      ? !suggestion
+      : true;
 
-  console.log(`${ok && same && rightOk ? 'goed' : 'FOUT'}: ${item.name}`);
+  console.log(`${ok && same && rightOk && suggestionOk ? 'goed' : 'FOUT'}: ${item.name}`);
   console.log(`  “${item.text}”`);
   console.log(
     `  ${left} links, ${part} onvolledig, ${yearless} zonder jaar, ${issues} lijst, ${right} rechts ` +
@@ -510,6 +576,12 @@ for (const item of CASES) {
     problem(`${item.name}: ${result.citations.length} verwijzingen, verwacht ${item.citations}`);
   }
   if (!rightOk) problem(`${item.name}: melding rechts zonder “${item.rightShows}”`);
+  if (!suggestionOk) {
+    problem(
+      `${item.name}: voorstel ${suggestion ? `“${suggestion.label}”` : 'ontbreekt'}` +
+        `${item.suggestion ? `, verwacht “${item.suggestion}”` : ', verwacht geen voorstel'}`,
+    );
+  }
 }
 
 console.log(problems === 0 ? '\nAlles goed.' : `\n${problems} probleem(en) gevonden.`);

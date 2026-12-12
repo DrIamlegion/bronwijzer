@@ -21,9 +21,16 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
 - **Snelle voorbeelden** — vijftien brontypes met invulhulp, waaronder lesmateriaal of een
   PowerPoint van je docent, plus een veld voor een DOI, webadres of ISBN dat titel, auteur en jaar
   ophaalt. Een ISBN gaat naar OpenLibrary.
+- **Bron importeren** — sleep een RIS-bestand (.ris) of een BibTeX-bestand (.bib) in de app, of
+  plak een bestaande APA-regel. De app leest auteur, jaar, titel, tijdschrift of uitgever,
+  jaargang, nummer, pagina's en DOI of URL, kiest het juiste APA 7-brontype en zet de regel in je
+  literatuurlijst. Dit werkt in je browser, zonder server.
 - **Controle** — de app vergelijkt de verwijzingen in je tekst met je literatuurlijst. Je ziet wat
   ontbreekt en wat nergens wordt genoemd. Staat een naam wel in de lijst maar met een ander jaar,
-  dan zegt de melding welk jaar er in de lijst staat. Bij elke melding staat de zin uit je tekst,
+  dan zegt de melding welk jaar er in de lijst staat. Lijkt de naam bijna gelijk, zoals Janssen
+  tegenover Jansen of Vries tegenover De Vries? Dan vraagt de app: ‘Bedoel je misschien Jansen
+  (2020)?’ met een knop om die naam over te nemen. Onder elke regel in de lijst staat bovendien of
+  alle verplichte APA-onderdelen er zijn. Bij elke melding staat de zin uit je tekst,
   met **Bekijk in tekst** om erheen te springen en **Vul deze bron in** om de invulhulp alvast te
   vullen. De app meldt ook een haakje zonder jaar als die naam in je lijst staat, een half paar
   auteursnamen, twee bronnen van dezelfde auteur in hetzelfde jaar zonder letter, en een regel die

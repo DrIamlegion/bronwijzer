@@ -4,6 +4,7 @@ import { checkCoverage } from '../lib/coverage';
 import { checkEntry } from '../lib/entryCheck';
 import type { ListEntry } from '../lib/types';
 import { CopyButton, RefText } from './CopyButton';
+import { ImportSource } from './ImportSource';
 import { Info } from './Info';
 
 type Props = {
@@ -16,6 +17,8 @@ type Props = {
   onJump: (index: number) => void;
   /** Open de invulhulp met deze naam en dit jaar. */
   onPrefill: (author: string, year: string) => void;
+  /** Voeg een geïmporteerde bron toe. */
+  onAdd: (data: { runs: ListEntry['runs']; sortKey: string; origin: string }) => string | null;
 };
 
 /** Korte naam van een lijstregel, voor de controle. */
@@ -45,6 +48,7 @@ export function ReferenceList({
   onClear,
   onJump,
   onPrefill,
+  onAdd,
 }: Props) {
   const sorted = useMemo(
     () =>
@@ -98,6 +102,7 @@ export function ReferenceList({
           <button type="button" className="btn btn--ghost btn--sm" onClick={onAddDemo}>
             Voorbeeldbronnen toevoegen
           </button>
+          <ImportSource onAdd={onAdd} />
           {sorted.length > 0 && (
             <button type="button" className="btn btn--quiet btn--sm" onClick={onClear}>
               Lijst leegmaken
@@ -240,35 +245,50 @@ export function ReferenceList({
                   </p>
                 ) : (
                   <ul className="coverage-list">
-                    {coverage.missingInList.map((citation) => (
-                      <li key={`${citation.name}-${citation.year}`}>
-                        <span className="coverage-line">
-                          {citation.label}
-                          {citation.hint && (
-                            <span className="coverage-hint"> — {citation.hint}</span>
-                          )}
-                        </span>
-                        <span className="coverage-snippet">
-                          “{sentenceAt(text, citation.index)}”
-                        </span>
-                        <span className="coverage-actions">
-                          <button
-                            type="button"
-                            className="coverage-link"
-                            onClick={() => onJump(citation.index)}
-                          >
-                            Bekijk in tekst
-                          </button>
-                          <button
-                            type="button"
-                            className="coverage-link"
-                            onClick={() => onPrefill(citation.name, citation.year)}
-                          >
-                            Vul deze bron in
-                          </button>
-                        </span>
-                      </li>
-                    ))}
+                    {coverage.missingInList.map((citation) => {
+                      const suggestion = citation.suggestion;
+                      return (
+                        <li key={`${citation.name}-${citation.year}`}>
+                          <span className="coverage-line">
+                            {citation.label}
+                            {suggestion ? (
+                              <span className="coverage-hint">
+                                {' '}
+                                — bron niet gevonden. Bedoel je misschien{' '}
+                                <strong>{suggestion.label}</strong> uit je literatuurlijst?
+                              </span>
+                            ) : (
+                              citation.hint && (
+                                <span className="coverage-hint"> — {citation.hint}</span>
+                              )
+                            )}
+                          </span>
+                          <span className="coverage-snippet">
+                            “{sentenceAt(text, citation.index)}”
+                          </span>
+                          <span className="coverage-actions">
+                            <button
+                              type="button"
+                              className="coverage-link"
+                              onClick={() => onJump(citation.index)}
+                            >
+                              Bekijk in tekst
+                            </button>
+                            <button
+                              type="button"
+                              className="coverage-link"
+                              onClick={() =>
+                                suggestion
+                                  ? onPrefill(suggestion.name, suggestion.year)
+                                  : onPrefill(citation.name, citation.year)
+                              }
+                            >
+                              {suggestion ? `Neem ${suggestion.label} over` : 'Vul deze bron in'}
+                            </button>
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>

@@ -10,8 +10,15 @@ import type { ListEntry } from './types';
 /** Een verwijzing in de tekst, met de plek in de tekst. */
 export type TextCitation = { label: string; name: string; year: string; index: number };
 
+/** Een bijna-gelijke naam in de lijst, als voorstel bij een ontbrekende bron. */
+export type NameSuggestion = { name: string; year: string; label: string };
+
 /** Een verwijzing die niet in de lijst staat, met de reden als die bekend is. */
-export type MissingCitation = TextCitation & { hint?: string };
+export type MissingCitation = TextCitation & {
+  hint?: string;
+  /** Een naam in de lijst die lijkt op de naam in de tekst. */
+  suggestion?: NameSuggestion;
+};
 
 /** Een verwijzing die bij twee auteurs maar één naam noemt, met de juiste vorm. */
 export type PartialCitation = TextCitation & { fix: string };
@@ -239,6 +246,83 @@ function identityOf(entry: ListEntry): Identity {
   return { entry, surnames, aliases, year: cite.year };
 }
 
+/** Tussenvoegsels die niet meetellen als twee namen bijna gelijk zijn. */
+const PARTICLES = new Set([
+  'de',
+  'den',
+  'der',
+  'des',
+  'van',
+  'ter',
+  'ten',
+  'te',
+  'la',
+  'le',
+  'du',
+  'di',
+  'da',
+]);
+
+/** “De Vries” en “Vries” worden hetzelfde. */
+function coreName(value: string): string {
+  const parts = fold(value).split(' ').filter(Boolean);
+  while (parts.length > 1 && PARTICLES.has(parts[0])) parts.shift();
+  return parts.join(' ');
+}
+
+/** Aantal letters dat je moet wisselen om van a naar b te komen. */
+function levenshtein(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let row = 1; row <= a.length; row += 1) {
+    const current = [row];
+    for (let column = 1; column <= b.length; column += 1) {
+      const cost = a[row - 1] === b[column - 1] ? 0 : 1;
+      current[column] = Math.min(
+        previous[column] + 1,
+        current[column - 1] + 1,
+        previous[column - 1] + cost,
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+/** Lijkt de naam uit de tekst op de naam in de lijst? */
+export function namesAlike(citationName: string, entryName: string): boolean {
+  const a = coreName(citationName);
+  const b = coreName(entryName);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const longest = Math.max(a.length, b.length);
+  if (Math.abs(a.length - b.length) > 2) return false;
+  // Twee letters verschil alleen bij een lange naam, anders wordt het te vaag.
+  return levenshtein(a, b) <= (longest >= 7 ? 2 : 1);
+}
+
+/** Zoekt een bijna-gelijke naam met hetzelfde jaar in de lijst. */
+function suggestionFor(
+  citation: TextCitation,
+  identities: Identity[],
+): NameSuggestion | undefined {
+  let best: { item: Identity; distance: number } | null = null;
+  for (const item of identities) {
+    if (!matchesYear(citation.year, item.year)) continue;
+    for (const surname of item.surnames) {
+      if (!namesAlike(citation.name, surname)) continue;
+      const value = levenshtein(coreName(citation.name), coreName(surname));
+      if (!best || value < best.distance) best = { item, distance: value };
+    }
+  }
+  if (!best) return undefined;
+  const names =
+    best.item.surnames.length === 2
+      ? best.item.surnames.join(' & ')
+      : best.item.surnames[0];
+  if (!names) return undefined;
+  return { name: names, year: best.item.year, label: `${names} (${best.item.year})` };
+}
+
 /** Hoeveel achternamen van de regel de tekst noemt. */
 function namedCount(citationName: string, surnames: string[]): number {
   return surnames.filter((surname) => matchesName(citationName, surname)).length;
@@ -325,7 +409,8 @@ export function checkCoverage(text: string, entries: ListEntry[]): Coverage {
       (item) => namedCount(citation.name, allNames(item)) > 0,
     );
     const hint = nameMatch?.year ? `staat in je lijst met ${nameMatch.year}` : undefined;
-    missingInList.push({ ...citation, hint });
+    const suggestion = nameMatch ? undefined : suggestionFor(citation, identities);
+    missingInList.push({ ...citation, hint, suggestion });
   }
 
   // Alleen namen die precies in je lijst staan: dan is een ontbrekend jaar echt een fout.

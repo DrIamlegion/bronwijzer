@@ -232,6 +232,7 @@ export default function App() {
               setTab('voorbeelden');
               setPrefill({ author, year, key: Date.now() });
             }}
+            onAdd={addEntry}
           />
         </div>
         <div className="tab-panel" hidden={tab !== 'uitleg'}>
