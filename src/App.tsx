@@ -66,6 +66,9 @@ function loadEntries(): ListEntry[] {
 export default function App() {
   const [tab, setTab] = useState<TabId>('analyse');
   const [reading, setReading] = useState(loadReading);
+  const [online, setOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
   const [entries, setEntries] = useState<ListEntry[]>(loadEntries);
   const [docText, setDocText] = useState('');
   const [focus, setFocus] = useState<{ index: number; key: number } | null>(null);
@@ -89,6 +92,17 @@ export default function App() {
       // Opslag kan geblokkeerd zijn; de lijst werkt dan gewoon in het geheugen.
     }
   }, [entries]);
+
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('is-reading', reading);
@@ -170,6 +184,13 @@ export default function App() {
           </span>
         </div>
       </header>
+
+      {!online && (
+        <p className="offline-banner" role="status">
+          Je bent offline. Je tekst, de analyse en je lijst werken gewoon op je toestel. Alleen
+          bronnen zoeken op internet is tijdelijk gepauzeerd.
+        </p>
+      )}
 
       <main>
         <section className="intro">

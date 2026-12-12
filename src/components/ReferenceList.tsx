@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { addYearLetters, citeFromPlain, parseAuthors, referenceListHtml, runsToHtml } from '../lib/apa';
 import { checkCoverage } from '../lib/coverage';
+import { buildDocx, downloadBlob } from '../lib/docx';
 import { checkEntry } from '../lib/entryCheck';
 import type { ListEntry } from '../lib/types';
 import { CopyButton, RefText } from './CopyButton';
@@ -75,6 +76,23 @@ export function ReferenceList({
       coverage.missingInText.length
     : 0;
 
+  const [docxBusy, setDocxBusy] = useState(false);
+  const [docxNote, setDocxNote] = useState('');
+
+  async function downloadWord() {
+    setDocxBusy(true);
+    setDocxNote('');
+    try {
+      const blob = await buildDocx(numbered);
+      downloadBlob(blob, 'literatuurlijst-apa7.docx');
+      setDocxNote('Word-bestand gedownload. Je vindt het in je map Downloads.');
+    } catch {
+      setDocxNote('Het Word-bestand maken lukte niet. Probeer het nog een keer.');
+    } finally {
+      setDocxBusy(false);
+    }
+  }
+
   return (
     <div className="list-view">
       <section className="panel">
@@ -99,6 +117,16 @@ export function ReferenceList({
             label="Kopieer volledige APA-lijst"
             copiedLabel="Lijst gekopieerd!"
           />
+          {sorted.length > 0 && (
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => void downloadWord()}
+              disabled={docxBusy}
+            >
+              {docxBusy ? 'Bezig met maken…' : 'Download als Word (.docx)'}
+            </button>
+          )}
           <button type="button" className="btn btn--ghost btn--sm" onClick={onAddDemo}>
             Voorbeeldbronnen toevoegen
           </button>
@@ -109,6 +137,11 @@ export function ReferenceList({
             </button>
           )}
         </div>
+        {docxNote && (
+          <p className="mini-hint docx-note" role="status">
+            {docxNote}
+          </p>
+        )}
         <p className="mini-hint">
           De lijst gaat met cursieve titels en een hanging indent naar je klembord.{' '}
           <Info text="Hanging indent: inspringende tweede regel, zoals je docent het wil zien." /> Plak hem in

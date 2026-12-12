@@ -41,6 +41,11 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   een pagina-einde, dan telt de kop- of voettekst ertussen niet mee als naam.
 - **Leesmodus** — de knop rechtsboven zet de tekst groter (18 px, op mobiel 17 px), met meer
   ruimte tussen de regels en duidelijkere voorbeeldblokken. De keuze blijft in je browser bewaard.
+- **Word-bestand** — download de literatuurlijst als .docx met de kop ‘Literatuurlijst’, Times New
+  Roman 12 pt, regelafstand 1,5, een hanging indent van 1,27 cm en echte cursieve titels.
+- **Offline op je telefoon** — installeer BronWijzer als app. De app, de stijlen en de APA-regels
+  blijven werken zonder internet. Een klein bandje meldt dat je offline bent; alleen bronnen
+  zoeken op internet staat dan stil. Je tekst en lijst blijven op je eigen toestel.
 - **Spiekbrief voor beginners** — bovenaan de pagina een uitklapbaar blok met de drie gouden
   regels: wanneer een bron, hoe je plagiaat voorkomt en de twee plekken van een bron.
 - **Uitleg** — een korte pagina over de kleuren, letterlijk overnemen of in eigen woorden, de

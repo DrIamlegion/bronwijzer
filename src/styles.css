@@ -1473,6 +1473,25 @@ button {
   color: #8a5a1d;
 }
 
+.docx-note {
+  margin: -8px 0 12px;
+  color: var(--accent-strong);
+  font-size: 12.5px;
+}
+
+/* -------------------------------- Offline -------------------------------- */
+
+.offline-banner {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid #d5dfcc;
+  background: #eef3e8;
+  color: #3f4a35;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
 /* ------------------------------ Bron importeren ---------------------------- */
 
 .import-box {
