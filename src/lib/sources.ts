@@ -632,7 +632,8 @@ const journalArticle: SourceType = {
       label: 'DOI of link',
       placeholder: '10.1007/s41189-020-0382-8',
       full: true,
-      hint: 'Zonder https://doi.org/ ervoor mag ook. Een gewone link werkt ook.',
+      hint:
+        'De vaste digitale code van een artikel, begint meestal met 10.xxxx. Zonder https://doi.org/ ervoor mag ook; een gewone link werkt ook.',
     },
   ],
   example: {
@@ -683,8 +684,8 @@ const journalArticle: SourceType = {
 
 const secondary: SourceType = {
   id: 'secondary',
-  group: 'Secundaire bron',
-  name: 'Bron via een andere bron',
+  group: 'Bron via een andere bron',
+  name: 'Aangehaald in een andere bron',
   blurb: 'Je leest een bron die een andere bron aanhaalt: "geciteerd in".',
   fields: [
     { key: 'originalAuthor', label: 'Auteur van de oorspronkelijke bron', placeholder: 'De Vries, J.' },
@@ -725,6 +726,58 @@ const secondary: SourceType = {
   },
 };
 
+/* ------------------------------ Lesmateriaal ------------------------------ */
+
+const slides: SourceType = {
+  id: 'slides',
+  group: 'Lesmateriaal',
+  name: 'Lesmateriaal of PowerPoint van je docent',
+  blurb: 'Slides of een handout van je docent. Achter de titel zet je het soort bron tussen blokhaken.',
+  fields: [
+    { key: 'author', label: 'Naam van je docent', placeholder: 'Jansen, P.', hint: 'Achternaam, voorletters.' },
+    { key: 'year', label: 'Jaar', placeholder: '2024' },
+    { key: 'title', label: 'Titel van de presentatie', placeholder: 'Les 3: Gesprekken voeren', full: true },
+    {
+      key: 'kind',
+      label: 'Soort lesmateriaal',
+      placeholder: 'PowerPoint-slides',
+      hint: 'Bijvoorbeeld PowerPoint-slides, handout of college-aantekeningen.',
+    },
+    { key: 'institution', label: 'Opleiding of instelling', placeholder: 'Hogeschool Utrecht', full: true },
+    { key: 'url', label: 'Link naar de slides', placeholder: 'https://example.nl/slides', optional: true, full: true },
+  ],
+  example: {
+    author: 'Jansen, P.',
+    year: '2024',
+    title: 'Les 3: Gesprekken voeren',
+    kind: 'PowerPoint-slides',
+    institution: 'Hogeschool Utrecht',
+    url: 'https://example.nl/slides/gesprekken',
+  },
+  build(values) {
+    const author = value(values, 'author');
+    const authors = parseAuthors(author);
+    const year = yearLabel(values.year);
+    const title = value(values, 'title') || '[Titel van de presentatie]';
+    const kind = value(values, 'kind') || 'PowerPoint-slides';
+    const institution = value(values, 'institution');
+    const url = value(values, 'url');
+    return {
+      parenthetical: parenthetical(author, year),
+      narrative: narrative(author, year),
+      sortKey: sortKeyOf(authors, title),
+      reference: runs(
+        `${authorBlockDot(authors)} (${year}). `,
+        italic(title),
+        ` [${kind}].`,
+        institution ? ` ${institution}.` : '',
+        url ? ` ${url}` : '',
+      ),
+      note: 'Staat de presentatie op een leeromgeving zoals Canvas? Gebruik dan de link naar de slides, niet naar de inlogpagina.',
+    };
+  },
+};
+
 export const SOURCES: SourceType[] = [
   webAuthor,
   webOrg,
@@ -739,10 +792,19 @@ export const SOURCES: SourceType[] = [
   youtube,
   podcast,
   journalArticle,
+  slides,
   secondary,
 ];
 
-export const GROUPS = ['Internet', 'Tijdschrift', 'Boek', 'Rapport & PDF', 'Media', 'Secundaire bron'];
+export const GROUPS = [
+  'Internet',
+  'Tijdschrift',
+  'Boek',
+  'Rapport & PDF',
+  'Lesmateriaal',
+  'Media',
+  'Bron via een andere bron',
+];
 
 export function sourcesInGroup(group: string): SourceType[] {
   return SOURCES.filter((source) => source.group === group);
