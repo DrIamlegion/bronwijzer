@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { plainText, runsToHtml, todayIso } from '../lib/apa';
 import { GROUPS, SOURCES, sourcesInGroup } from '../lib/sources';
 import { authorsOf, fetchMetadata } from '../lib/find';
@@ -8,9 +8,11 @@ import { CopyBlock, RefText } from './CopyButton';
 
 type Props = {
   onAdd: (data: { runs: Run[]; sortKey: string; origin: string }) => string | null;
+  /** Naam en jaar uit de lijstcontrole, om de velden alvast te vullen. */
+  prefill: { author: string; year: string; key: number } | null;
 };
 
-export function SourceExplorer({ onAdd }: Props) {
+export function SourceExplorer({ onAdd, prefill }: Props) {
   const [activeId, setActiveId] = useState(SOURCES[0].id);
   const source = SOURCES.find((item) => item.id === activeId) ?? SOURCES[0];
   const [values, setValues] = useState<Record<string, string>>({ ...SOURCES[0].example });
@@ -18,6 +20,23 @@ export function SourceExplorer({ onAdd }: Props) {
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const [lookupNote, setLookupNote] = useState<{ text: string; url?: string } | null>(null);
+
+  // Vanuit de lijstcontrole: vul de velden met de naam en het jaar uit de tekst.
+  useEffect(() => {
+    if (!prefill) return;
+    const target =
+      SOURCES.find((item) => item.fields.some((field) => field.key === 'author')) ?? SOURCES[0];
+    setActiveId(target.id);
+    setValues({
+      ...Object.fromEntries(target.fields.map((field) => [field.key, ''])),
+      author: prefill.author,
+      year: prefill.year,
+    });
+    setLookupError('');
+    setLookupNote({
+      text: `${prefill.author} (${prefill.year}) staat niet in je lijst. Vul de rest van de bron aan.`,
+    });
+  }, [prefill]);
 
   function chooseSource(id: string) {
     const next = SOURCES.find((item) => item.id === id) ?? SOURCES[0];
