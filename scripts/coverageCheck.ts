@@ -375,12 +375,25 @@ const CASES: Case[] = [
   {
     name: 'verwijzing breekt over een pagina-einde',
     text: [
-      'Dit blijkt uit onderzoek (Jansen,',
+      'Dit blijkt uit onderzoek (Jansen & De Vries,',
       'De digitale kloof in het Nederlandse onderwijs pagina 1',
       '',
       '2020). Daarna volgt meer tekst.',
     ].join('\n'),
     list: [TWO],
+    left: 0,
+    right: 0,
+    citations: 1,
+  },
+  {
+    name: 'een auteur breekt over een pagina-einde',
+    text: [
+      'Dit blijkt uit onderzoek (Jansen,',
+      'De digitale kloof in het Nederlandse onderwijs pagina 1',
+      '',
+      '2019). Daarna volgt meer tekst.',
+    ].join('\n'),
+    list: ['Jansen, J. (2019). De digitale kloof. Amsterdam University Press.'],
     left: 0,
     right: 0,
     citations: 1,
