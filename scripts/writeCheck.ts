@@ -245,6 +245,86 @@ const quotedInsights = localInsights(
 const quotedCard = quotedInsights.find((insight) => insight.title === 'Klinkt deze zin als de bron?');
 if (quotedCard?.items?.length) problem('citaat tussen aanhalingstekens staat toch in de kopieerkaart');
 
+// Lijdende vorm: de kaart noemt de zin, of meldt dat de tekst actief is.
+const passiveText = 'Het rapport wordt gemaakt door twee studenten.';
+const passiveCard = card(
+  localInsights(analysisFor([[passiveText]]), passiveText),
+  'Actief of passief',
+);
+if (!passiveCard) problem('kaart “Actief of passief” ontbreekt');
+else if (!passiveCard.body.includes('1 zin staat')) problem('kaart telt de passieve zin niet');
+else if (!passiveCard.items?.length) problem('passieve zin staat niet in de kaart');
+
+const activeText = 'Ik maak het rapport vandaag af.';
+const activeCard = card(localInsights(analysisFor([[activeText]]), activeText), 'Actief of passief');
+if (!activeCard?.body.includes('vooral actief')) problem('kaart meldt geen actieve tekst');
+
+// Vage woorden: alleen een kaart als er echt een vaag woord staat.
+const vagueText = 'Ik heb nogal wat dingen geleerd.';
+const vagueCard = card(localInsights(analysisFor([[vagueText]]), vagueText), 'Vage woorden');
+if (!vagueCard) problem('kaart “Vage woorden” ontbreekt bij een vaag woord');
+else if (!vagueCard.body.includes('1 zin gebruikt')) problem('kaart telt de vage zin niet');
+else if (!vagueCard.items?.length) problem('vage zin staat niet in de kaart');
+
+const clearText = 'De resultaten zijn duidelijk.';
+if (card(localInsights(analysisFor([[clearText]]), clearText), 'Vage woorden')) {
+  problem('kaart “Vage woorden” verschijnt zonder vaag woord');
+}
+
+// Zinslengte: 28 woorden of meer geeft een tip, minder niet.
+const longText = words(30);
+const longCard = card(localInsights(analysisFor([[longText]]), longText), 'Zinslengte');
+if (!longCard) problem('kaart “Zinslengte” ontbreekt');
+else if (!longCard.body.includes('1 zin is langer dan 28 woorden')) {
+  problem('kaart telt de lange zin niet');
+} else if (!longCard.items?.length) problem('lange zin staat niet in de kaart');
+
+const shortText = words(12);
+const shortCard = card(localInsights(analysisFor([[shortText]]), shortText), 'Zinslengte');
+if (!shortCard?.body.includes('Geen zin is langer dan 28 woorden')) {
+  problem('kaart meldt geen korte zinnen');
+}
+
+// Een lange zin zonder aanhalingstekens telt als kopieerzin vanaf 26 woorden.
+const copiedLong = card(
+  localInsights(analysisFor([[words(26)]]), words(26)),
+  'Klinkt deze zin als de bron?',
+);
+if (!copiedLong?.items?.length) problem('zin van 26 woorden staat niet in de kopieerkaart');
+
+const copiedShort = card(
+  localInsights(analysisFor([[words(25)]]), words(25)),
+  'Klinkt deze zin als de bron?',
+);
+if (copiedShort?.items?.length) problem('zin van 25 woorden staat toch in de kopieerkaart');
+
+// Dezelfde start drie keer valt op, twee keer niet.
+const repeatedText = 'Studenten ervaren stress. Studenten ervaren druk. Studenten ervaren veel werk.';
+const repeatedCard = card(
+  localInsights(analysisFor([[repeatedText]]), repeatedText),
+  'Herhaalde zinsstart',
+);
+if (!repeatedCard) problem('kaart “Herhaalde zinsstart” ontbreekt');
+else if (!repeatedCard.items?.[0]?.includes('3 keer')) problem('kaart telt de herhaling niet');
+
+const twiceText = 'Studenten ervaren stress. Studenten ervaren druk.';
+if (card(localInsights(analysisFor([[twiceText]]), twiceText), 'Herhaalde zinsstart')) {
+  problem('kaart “Herhaalde zinsstart” verschijnt al bij twee zinnen');
+}
+
+// De vaste uitlegkaarten blijven staan.
+const alwaysCard = card(withSignal, 'Wat de analyse ziet');
+if (!alwaysCard?.items?.length) problem('kaart “Wat de analyse ziet” ontbreekt');
+
+const stepsCard = card(withSignal, 'In eigen woorden schrijven in vier stappen');
+if (!stepsCard) problem('kaart met de vier stappen ontbreekt');
+else if ((stepsCard.items?.length ?? 0) !== 4) problem('kaart met de vier stappen heeft geen vier punten');
+else if (!stepsCard.example?.includes('[auteur]')) problem('voorbeeld in de stappenkaart mist [auteur]');
+
+const quoteCard = card(withSignal, 'Letterlijk overnemen of in eigen woorden?');
+if (!quoteCard) problem('kaart over citaat en parafrase ontbreekt');
+else if ((quoteCard.items?.length ?? 0) !== 3) problem('kaart over citaat en parafrase heeft geen drie punten');
+
 // Twee startzinnen met beide placeholders.
 const starters = paraphraseStarters();
 if (starters.length !== 2) problem(`${starters.length} zinsstarters, verwacht 2`);
