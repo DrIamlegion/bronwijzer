@@ -299,16 +299,25 @@ const copiedShort = card(
 if (copiedShort?.items?.length) problem('zin van 25 woorden staat toch in de kopieerkaart');
 
 // Dezelfde start drie keer valt op, twee keer niet.
-const repeatedText = 'Studenten ervaren stress. Studenten ervaren druk. Studenten ervaren veel werk.';
+const repeatedSentences = [
+  'Studenten ervaren stress.',
+  'Studenten ervaren druk.',
+  'Studenten ervaren veel werk.',
+];
 const repeatedCard = card(
-  localInsights(analysisFor([[repeatedText]]), repeatedText),
+  localInsights(analysisFor([repeatedSentences]), repeatedSentences.join(' ')),
   'Herhaalde zinsstart',
 );
 if (!repeatedCard) problem('kaart “Herhaalde zinsstart” ontbreekt');
 else if (!repeatedCard.items?.[0]?.includes('3 keer')) problem('kaart telt de herhaling niet');
 
-const twiceText = 'Studenten ervaren stress. Studenten ervaren druk.';
-if (card(localInsights(analysisFor([[twiceText]]), twiceText), 'Herhaalde zinsstart')) {
+const twiceSentences = ['Studenten ervaren stress.', 'Studenten ervaren druk.'];
+if (
+  card(
+    localInsights(analysisFor([twiceSentences]), twiceSentences.join(' ')),
+    'Herhaalde zinsstart',
+  )
+) {
   problem('kaart “Herhaalde zinsstart” verschijnt al bij twee zinnen');
 }
 
