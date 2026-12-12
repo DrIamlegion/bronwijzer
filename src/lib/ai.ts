@@ -52,6 +52,16 @@ const SOURCE_SIGNAL =
 const FORMAL =
   /\b(?:derhalve|tevens|alsmede|teneinde|dient|dienen|met betrekking tot|in het kader van|ten behoeve van|wordt geacht|zulks|hierbij|als volgt)\b/i;
 
+/** Heeft deze zin een signaal dat er een bron bij hoort? */
+export function hasSourceSignal(text: string): boolean {
+  return SOURCE_SIGNAL.test(text);
+}
+
+/** Klinkt deze zin formeel, zoals een stuk uit een brontekst? */
+export function hasFormalTone(text: string): boolean {
+  return FORMAL.test(text);
+}
+
 /** Analyse en schrijftips die altijd werken, zonder sleutel en zonder internet. */
 export function localInsights(analysis: Analysis, text: string): Insight[] {
   if (!text.trim()) return [];
@@ -79,7 +89,7 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
   ];
 
   // Signaalwoorden: zinnen die bijna altijd uit een bron komen.
-  const signals = sentences.filter((sentence) => SOURCE_SIGNAL.test(sentence.text));
+  const signals = sentences.filter((sentence) => hasSourceSignal(sentence.text));
   if (signals.length > 0) {
     insights.push({
       title: 'Zinnen met een bron-signaal',
@@ -96,7 +106,7 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
   const copied = sentences.filter(
     (sentence) =>
       !/[“”"]/.test(sentence.text) &&
-      (FORMAL.test(sentence.text) || wordCount(sentence.text) >= 26),
+      (hasFormalTone(sentence.text) || wordCount(sentence.text) >= 26),
   );
   insights.push({
     title: 'Klinkt deze zin als de bron?',
