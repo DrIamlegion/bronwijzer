@@ -170,12 +170,12 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
       .sort((a, b) => b.length - a.length)[0] ?? sentences[0]?.text ?? '';
 
   insights.push({
-    title: 'Parafraseren in vier stappen',
+    title: 'In eigen woorden schrijven in vier stappen',
     body: 'Zo maak je van andermans tekst je eigen zin, met de bron erbij.',
     items: [
       'Lees de bron, leg de tekst weg en schrijf de kern in je eigen woorden op.',
       'Noem de auteur in de lopende zin: "Volgens [auteur] ([jaar]) …".',
-      'Geen aanhalingstekens bij een parafrase. Gebruik ze alleen bij een letterlijk citaat.',
+      'Geen aanhalingstekens als je het in eigen woorden zegt. Gebruik ze alleen bij een letterlijk citaat.',
       'Controleer of de betekenis klopt en of de lezer de bron kan terugvinden.',
     ],
     example: example
@@ -184,12 +184,12 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
   });
 
   insights.push({
-    title: 'Citaat of parafrase?',
-    body: 'Een citaat neemt de woorden letterlijk over. Een parafrase geeft de inhoud in jouw woorden weer.',
+    title: 'Letterlijk overnemen of in eigen woorden?',
+    body: 'Een citaat neemt de woorden letterlijk over. In eigen woorden zeg je de inhoud opnieuw.',
     items: [
-      'Citaat: aanhalingstekens, auteur, jaar en paginanummer (of tijdstempel).',
-      'Parafrase: geen aanhalingstekens, wel auteur en jaar.',
-      'Twijfel je? Parafraseer en noem de bron. Dat is bijna altijd goed.',
+      'Letterlijk overnemen (citaat): aanhalingstekens, auteur, jaar en paginanummer (of tijdstempel).',
+      'In eigen woorden (parafrase): geen aanhalingstekens, wel auteur en jaar.',
+      'Twijfel je? Schrijf het in je eigen woorden en noem de bron. Dat is bijna altijd goed.',
     ],
   });
 
