@@ -143,13 +143,13 @@ export function SourceExplorer({ onAdd, prefill }: Props) {
           <div className="panel-head">
             <div>
               <p className="eyebrow">Snel invullen</p>
-              <h2>Haal gegevens op met een DOI of link</h2>
+              <h2>Haal gegevens op met een DOI, link of ISBN</h2>
             </div>
-            <span className="pill pill--soft">Crossref · OpenAlex · Wikipedia</span>
+            <span className="pill pill--soft">Crossref · OpenAlex · Wikipedia · OpenLibrary</span>
           </div>
           <p className="lede">
-            Plak een DOI of webadres. Wij zoeken de titel, de auteur en het jaartal op en vullen de
-            velden hieronder in.
+            Plak een DOI, webadres of ISBN. Wij zoeken de titel, de auteur en het jaartal op en vullen
+            de velden hieronder in.
           </p>
           <form
             className="lookup-form"
@@ -159,14 +159,15 @@ export function SourceExplorer({ onAdd, prefill }: Props) {
             }}
           >
             <label className="field">
-              <span className="field-label">DOI of webadres</span>
+              <span className="field-label">DOI, link of ISBN</span>
               <input
                 value={identifier}
                 onChange={(event) => setIdentifier(event.target.value)}
-                placeholder="10.1007/s41189-020-0382-8 of https://nl.wikipedia.org/wiki/Digitale_kloof"
+                placeholder="10.1007/s41189-020-0382-8, https://nl.wikipedia.org/wiki/Digitale_kloof of 9789025456789"
                 spellCheck={false}
               />
               <Info text="De vaste digitale code van een artikel, begint meestal met 10.xxxx." />
+              <Info text="Een ISBN is het nummer op de achterkant van een boek. Wij halen de titel, auteur en uitgever bij OpenLibrary." />
             </label>
             <button
               type="submit"
