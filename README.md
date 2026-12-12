@@ -123,3 +123,8 @@ niet. Draai hem na elke wijziging in `src/lib/coverage.ts`.
 
 BronWijzer is een hulpmiddel en geen officiële APA-publicatie. Volg altijd de richtlijnen van je
 opleiding of instelling.
+
+## Automatische controle
+
+Bij elke push naar `main` draait GitHub Actions de workflow in `.github/workflows/ci.yml`.
+Die doet drie dingen: `npm ci`, `npm run check:coverage` en `npm run build`.
