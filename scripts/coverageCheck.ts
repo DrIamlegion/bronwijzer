@@ -361,13 +361,13 @@ const CASES: Case[] = [
   {
     name: 'document met de literatuurlijst onder een kop',
     text: [
-      'Uit onderzoek blijkt dit (Jansen, 2020). Ook Bakker (2022) noemt het.',
+      'Uit onderzoek blijkt dit (Jansen & De Vries, 2020). Ook Bakker (2021) noemt het.',
       '',
       'Literatuurlijst',
-      'Bakker, T. (2022). Thuisonderwijs. Amsterdam University Press.',
+      'Bakker, T. (2021). Samenwerken aan beleid. Amsterdam University Press.',
       'Jansen, J., & De Vries, P. (2020). Samenwerken aan beleid. Boom.',
     ].join('\n'),
-    list: ['Jansen, J., & De Vries, P. (2020). Samenwerken aan beleid. Boom.', BAKKER],
+    list: [TWO, BAKKER],
     left: 0,
     right: 0,
     citations: 2,
