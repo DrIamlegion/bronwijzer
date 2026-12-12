@@ -124,8 +124,9 @@ verkeerd jaartal en een half paar auteursnamen moeten een melding geven; een jui
 niet. Draai hem na elke wijziging in `src/lib/coverage.ts`.
 
 De schrijfcontrole test de lokale hulp zonder sleutel. Zij controleert welke zinnen een bron-signaal
-geven (onderzoek, cijfer, jaartal, “volgens”) en welke formeel klinken. Ook controleert zij de twee
-zinsstarters en de prompt voor de AI-chat. Draai hem na elke wijziging in `src/lib/ai.ts`.
+geven (onderzoek, cijfer, jaartal, “volgens”) en welke formeel klinken. Ook controleert zij de
+lijdende vorm, vage woorden, een te lange zin, een herhaalde zinsstart, de twee zinsstarters en de
+prompt voor de AI-chat. Draai hem na elke wijziging in `src/lib/ai.ts`.
 
 ## Let op
 
