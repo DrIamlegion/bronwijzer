@@ -5,6 +5,7 @@ import { authorsOf, fetchMetadata } from '../lib/find';
 import type { FoundSource } from '../lib/find';
 import type { Run } from '../lib/types';
 import { CopyBlock, RefText } from './CopyButton';
+import { Info } from './Info';
 
 type Props = {
   onAdd: (data: { runs: Run[]; sortKey: string; origin: string }) => string | null;
@@ -165,6 +166,7 @@ export function SourceExplorer({ onAdd, prefill }: Props) {
                 placeholder="10.1007/s41189-020-0382-8 of https://nl.wikipedia.org/wiki/Digitale_kloof"
                 spellCheck={false}
               />
+              <Info text="De vaste digitale code van een artikel, begint meestal met 10.xxxx." />
             </label>
             <button
               type="submit"
