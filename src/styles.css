@@ -2918,3 +2918,179 @@ button {
 .mini-hint .info {
   vertical-align: top;
 }
+
+/* -------------------------------- Leesmodus -------------------------------- */
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.read-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.read-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.read-toggle-aa {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.read-toggle.is-on {
+  background: var(--accent);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+
+.read-toggle.is-on .read-toggle-aa {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+html.is-reading body {
+  font-size: 18px;
+  line-height: 1.8;
+  letter-spacing: 0.015em;
+}
+
+html.is-reading p,
+html.is-reading li,
+html.is-reading label,
+html.is-reading button,
+html.is-reading input,
+html.is-reading select,
+html.is-reading textarea,
+html.is-reading summary {
+  letter-spacing: 0.015em;
+}
+
+html.is-reading .lede,
+html.is-reading .intro-lede {
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+html.is-reading .mini-hint {
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+html.is-reading .doc-para,
+html.is-reading .doc-body {
+  font-size: 17.5px;
+  line-height: 1.9;
+}
+
+html.is-reading .advice-sentence {
+  font-size: 16.5px;
+  line-height: 1.8;
+}
+
+html.is-reading .advice-block p,
+html.is-reading .compare-col p,
+html.is-reading .rules li,
+html.is-reading .coverage-line,
+html.is-reading .check-help,
+html.is-reading .guide-color-body,
+html.is-reading .empty {
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+html.is-reading .copyblock {
+  border-color: var(--line-strong);
+  background: #fff;
+}
+
+html.is-reading .copyblock--ref {
+  border-color: #c9bfa9;
+  background: #fffdf7;
+}
+
+html.is-reading .copyblock-label {
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+html.is-reading .copyblock-text {
+  font-size: 15.5px;
+  line-height: 1.8;
+  color: #14170f;
+}
+
+html.is-reading .apa-entry {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #14170f;
+}
+
+html.is-reading .copy-btn {
+  padding: 8px 12px;
+  font-size: 13.5px;
+  border-color: var(--line-strong);
+}
+
+html.is-reading .copyblock {
+  padding: 10px 12px;
+}
+
+html.is-reading .copyblock-hint {
+  padding: 3px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--accent-strong);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  html.is-reading body {
+    font-size: 17px;
+  }
+
+  html.is-reading .doc-para,
+  html.is-reading .doc-body {
+    font-size: 16.5px;
+  }
+
+  html.is-reading .copyblock-text {
+    font-size: 15px;
+  }
+
+  html.is-reading .apa-entry {
+    font-size: 14.5px;
+  }
+
+  .read-toggle {
+    font-size: 12px;
+    padding: 6px 10px 6px 6px;
+  }
+}
