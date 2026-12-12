@@ -11,8 +11,9 @@ import type { SampleSource } from '../lib/apa';
 import { analyse, groupOf, SAMPLE_TEXT } from '../lib/analyze';
 import type { Advice } from '../lib/analyze';
 import { readDocument, ACCEPTED_TYPES } from '../lib/readFile';
-import { buildFoundReference } from '../lib/find';
+import { buildFoundReference, linkInText } from '../lib/find';
 import type { FoundSource } from '../lib/find';
+import { AutoSource } from './AutoSource';
 import type { ListEntry, Run } from '../lib/types';
 import { CopyBlock, RefText } from './CopyButton';
 import { SourceFinder } from './SourceFinder';
@@ -52,6 +53,9 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
   const [activeId, setActiveId] = useState<number | null>(null);
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [hideComplete, setHideComplete] = useState(false);
+  /** null betekent: automatisch aan bij vier of meer punten. */
+  const [focusMode, setFocusMode] = useState<boolean | null>(null);
+  const [handled, setHandled] = useState<Record<number, boolean>>({});
   const [cardSources, setCardSources] = useState<Record<string, CardSource>>({});
   const fileInput = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -98,6 +102,12 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
     [analysis.advices, onlyMissing],
   );
   const activeIndex = visibleAdvices.findIndex((advice) => advice.sentenceId === activeId);
+  const focusOn = focusMode ?? visibleAdvices.length >= 4;
+  const currentFocus = activeIndex >= 0 ? activeIndex : 0;
+  const doneCount = visibleAdvices.filter((advice) => handled[advice.sentenceId]).length;
+  const allDone = visibleAdvices.length > 0 && doneCount >= visibleAdvices.length;
+  const shownAdvices =
+    focusOn && visibleAdvices.length > 0 ? [visibleAdvices[currentFocus]] : visibleAdvices;
 
   useEffect(() => {
     if (!active) return;
@@ -134,6 +144,17 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
     box.scrollTo({ top: box.scrollTop + delta - 90, behavior: 'smooth' });
   }
 
+  /** Vink een punt af en ga meteen door naar het volgende punt. */
+  function markHandled(advice: Advice) {
+    setHandled((current) => ({ ...current, [advice.sentenceId]: true }));
+    const index = visibleAdvices.findIndex((item) => item.sentenceId === advice.sentenceId);
+    const next = visibleAdvices[index + 1];
+    if (next) {
+      setActiveId(next.sentenceId);
+      window.requestAnimationFrame(() => scrollToCard(next.sentenceId));
+    }
+  }
+
   function openAdvice(sentenceId: number) {
     setActiveId(sentenceId);
     window.requestAnimationFrame(() => scrollToCard(sentenceId));
@@ -141,12 +162,13 @@ export function Analyzer({ entries, active, focus, onAdd, onText }: Props) {
 
   function step(delta: number) {
     if (visibleAdvices.length === 0) return;
+    const base = activeIndex === -1 && focusOn ? 0 : activeIndex;
     const next =
-      activeIndex === -1
+      base === -1
         ? delta > 0
           ? 0
           : visibleAdvices.length - 1
-        : Math.min(visibleAdvices.length - 1, Math.max(0, activeIndex + delta));
+        : Math.min(visibleAdvices.length - 1, Math.max(0, base + delta));
     const advice = visibleAdvices[next];
     setActiveId(advice.sentenceId);
     window.requestAnimationFrame(() => {
