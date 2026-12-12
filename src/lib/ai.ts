@@ -103,8 +103,8 @@ export function localInsights(analysis: Analysis, text: string): Insight[] {
     body:
       copied.length === 0
         ? 'Geen zinnen die verdacht veel op een brontekst lijken. Je schrijft duidelijk in je eigen woorden.'
-        : `Lijkt een van deze ${copied.length} ${
-            copied.length === 1 ? 'zinnen' : 'zinnen'
+        : `Lijkt ${
+            copied.length === 1 ? 'deze zin' : `een van deze ${copied.length} zinnen`
           } erg op de brontekst? Zet hem tussen aanhalingstekens of herschrijf hem in eigen woorden.`,
     items: copied
       .slice(0, 2)
