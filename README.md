@@ -19,9 +19,10 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   ontbreekt en wat nergens wordt genoemd. Staat een naam wel in de lijst maar met een ander jaar,
   dan zegt de melding welk jaar er in de lijst staat. Bij elke melding staat de zin uit je tekst,
   met **Bekijk in tekst** om erheen te springen en **Vul deze bron in** om de invulhulp alvast te
-  vullen. De app meldt ook een haakje zonder jaar, een half paar auteursnamen, twee bronnen van
-  dezelfde auteur in hetzelfde jaar zonder letter, en een regel die twee keer in de lijst staat.
-  Bij een secundaire bron telt alleen de bron die je zelf hebt gelezen.
+  vullen. De app meldt ook een haakje zonder jaar als die naam in je lijst staat, een half paar
+  auteursnamen, twee bronnen van dezelfde auteur in hetzelfde jaar zonder letter, en een regel die
+  twee keer in de lijst staat. Haakjes die geen bron zijn, zoals (zie bijlage), (EU) of (Ma), geven
+  geen melding. Bij een secundaire bron telt alleen de bron die je zelf hebt gelezen.
 - **Uitleg** — een korte pagina over de kleuren, citaat en parafrase, je gegevens en het melden van
   een fout.
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
