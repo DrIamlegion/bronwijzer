@@ -22,7 +22,9 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   vullen. De app meldt ook een haakje zonder jaar als die naam in je lijst staat, een half paar
   auteursnamen, twee bronnen van dezelfde auteur in hetzelfde jaar zonder letter, en een regel die
   twee keer in de lijst staat. Haakjes die geen bron zijn, zoals (zie bijlage), (EU) of (Ma), geven
-  geen melding. Bij een secundaire bron telt alleen de bron die je zelf hebt gelezen.
+  geen melding. Bij een secundaire bron telt alleen de bron die je zelf hebt gelezen. Staat je
+  literatuurlijst in het document onder een kop als ‘Literatuurlijst’, dan telt alleen de tekst
+  daarboven; de lijstregels zelf worden niet als verwijzing gelezen.
 - **Uitleg** — een korte pagina over de kleuren, citaat en parafrase, je gegevens en het melden van
   een fout.
 - **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
