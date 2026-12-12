@@ -110,8 +110,9 @@ function fromParentheses(text: string, list: CitationDraft[], yearless: Yearless
 }
 
 function fromNarrative(text: string, list: CitationDraft[]) {
+  // Een komma mag in de naam staan, zoals bij "Ministerie van Onderwijs, Cultuur en Wetenschap".
   const pattern =
-    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:\s+[\p{L}’'.-]+){0,5})\s*\(((?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)(?:,\s*(?:(?:19|20)\d{2}[a-z]?))*)/gu;
+    /\b([A-ZÀ-Ý][\p{L}’'.-]*(?:(?:\s*,\s*|\s+)[\p{L}’'.-]+){0,5})\s*\(((?:(?:19|20)\d{2}[a-z]?|z\.d\.|s\.d\.)(?:,\s*(?:(?:19|20)\d{2}[a-z]?))*)/gu;
   for (const match of text.matchAll(pattern)) {
     // Zet de cursor op de naam, niet op een woord ervoor zoals "volgens".
     const nameAt = (match.index ?? 0) + Math.max(0, match[1].indexOf(cleanName(match[1])));
@@ -184,6 +185,11 @@ function identityOf(entry: ListEntry): Identity {
     .map((author) => author.surname.trim())
     .filter(Boolean);
   if (surnames.length === 0 && entry.sortKey) surnames.push(entry.sortKey);
+  // "Centraal Bureau voor de Statistiek (CBS)" is in de tekst kortweg "CBS".
+  for (const match of cite.author.matchAll(/\(([A-Z][A-Z&.\s-]{1,9})\)/g)) {
+    const short = match[1].trim();
+    if (short && !surnames.includes(short)) surnames.push(short);
+  }
   return { entry, surnames, year: cite.year };
 }
 
