@@ -11,11 +11,16 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
 - **Tekst analyseren** — plak tekst of open een `.txt`, `.md`, `.docx` of `.pdf`. Zinnen krijgen
   een kleur: oranje voor actie nodig, blauw voor bron aanbevolen, groen voor compleet.
   Bij elk punt zie je waarom, twee varianten voor in de tekst en de APA-lijstregel.
+- **Focusmodus** — bij vier of meer punten toont de app één advieskaart tegelijk, met een
+  voortgangsbalk en grote knoppen ‘Vorige’ en ‘Volgende punt’. ‘Afgevinkt / Overslaan’ markeert een
+  punt en gaat meteen door. ‘Toon alle kaarten’ zet de lijst terug.
+- **Link alvast opgehaald** — staat er een losse link of DOI in een zin, dan haalt de app de titel,
+  de website en het jaar meteen op en zet die klaar op de kaart.
 - **Echte bron zoeken** — zoek per punt in OpenAlex, Crossref en Wikipedia. Gebruik een treffer
   direct als APA-voorbeeld; de bron komt in je literatuurlijst.
 - **Snelle voorbeelden** — vijftien brontypes met invulhulp, waaronder lesmateriaal of een
-  PowerPoint van je docent, plus een veld voor een DOI of webadres dat titel, auteur en jaar
-  ophaalt.
+  PowerPoint van je docent, plus een veld voor een DOI, webadres of ISBN dat titel, auteur en jaar
+  ophaalt. Een ISBN gaat naar OpenLibrary.
 - **Controle** — de app vergelijkt de verwijzingen in je tekst met je literatuurlijst. Je ziet wat
   ontbreekt en wat nergens wordt genoemd. Staat een naam wel in de lijst maar met een ander jaar,
   dan zegt de melding welk jaar er in de lijst staat. Bij elke melding staat de zin uit je tekst,
@@ -33,8 +38,9 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   regels: wanneer een bron, hoe je plagiaat voorkomt en de twee plekken van een bron.
 - **Uitleg** — een korte pagina over de kleuren, letterlijk overnemen of in eigen woorden, de
   moeilijke woorden (DOI, hanging indent), je gegevens en het melden van een fout.
-- **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Kopieer de hele lijst
-  naar Word of Google Docs, inclusief opmaak. De lijst blijft bewaard in je browser.
+- **Literatuurlijst** — alfabetisch, met cursieve titels en hanging indent. Twee bronnen van
+  dezelfde auteur in hetzelfde jaar krijgen automatisch ‘a’ en ‘b’ achter het jaar. Kopieer de hele
+  lijst naar Word of Google Docs, inclusief opmaak. De lijst blijft bewaard in je browser.
 - **AI (optioneel)** — de slimme analyse werkt altijd, zonder sleutel. Met een eigen Google Gemini-
   of OpenRouter-sleutel kun je extra verbeterpunten vragen. De sleutel blijft in de browser.
 
