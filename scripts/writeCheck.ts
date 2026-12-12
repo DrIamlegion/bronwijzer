@@ -96,8 +96,6 @@ const CASES: Case[] = [
   },
 ];
 
-const LONG = Array.from({ length: 26 }, (_, index) => `woord${index}`).join(' ');
-
 /** Kleine analyse voor localInsights, zonder de hele app te draaien. */
 function analysisFor(paragraphs: string[][]): Analysis {
   let id = 0;
@@ -108,7 +106,7 @@ function analysisFor(paragraphs: string[][]): Analysis {
   return {
     paragraphs: built,
     advices: [],
-    stats: { words: LONG.split(' ').length * total, sentences: total, flagged: 0, ok: total },
+    stats: { words: 0, sentences: total, flagged: 0, ok: total },
     truncated: 0,
   };
 }
@@ -161,12 +159,6 @@ const formalOnly = localInsights(
 const copiedCard = formalOnly.find((insight) => insight.title === 'Klinkt deze zin als de bron?');
 if (!copiedCard) problem('kaart “Klinkt deze zin als de bron?” ontbreekt');
 else if (!copiedCard.items?.length) problem('formele zin staat niet in de kaart');
-
-const quoted = localInsights(
-  analysisFor([['Derhalve dient de school dit beleid aan te passen.']]).paragraphs.map(() => []) as never,
-  '',
-);
-void quoted;
 
 // Een letterlijk citaat tussen aanhalingstekens telt niet als kopieerzin.
 const quotedAnalysis = analysisFor([['“Derhalve dient de school dit beleid aan te passen” (Jansen, 2020).']]);
