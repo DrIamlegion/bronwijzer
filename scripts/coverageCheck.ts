@@ -5,7 +5,8 @@
  *
  * Elke regel noemt de tekst, de lijst en wat de controle moet melden.
  * left = verwijzingen die niet in de lijst staan, partial = verwijzingen die
- * maar één van de twee auteurs noemen, right = lijstregels die nergens in de
+ * maar één van de twee auteurs noemen, yearless = haakjes zonder jaar,
+ * issues = fouten in de lijst zelf, right = lijstregels die nergens in de
  * tekst staan. Zo blijven valse meldingen zichtbaar.
  */
 import { checkCoverage } from '../src/lib/coverage';
@@ -23,6 +24,7 @@ const NO_DATE = 'Jansen, J. (z.d.). Samenwerken aan beleid.';
 const BAKKER = 'Bakker, T. (2021). Samenwerken aan beleid.';
 const YEAR_A = 'Jansen, J. (2020a). Eerste stuk over beleid.';
 const YEAR_B = 'Jansen, J. (2020b). Tweede stuk over beleid.';
+const DE_VRIES = 'De Vries, P. (2021). Cijfers over beleid.';
 
 type Case = {
   name: string;
@@ -34,8 +36,14 @@ type Case = {
   right: number;
   /** Aantal meldingen: maar één van de twee auteurs genoemd (standaard 0). */
   partial?: number;
+  /** Aantal meldingen: haakje zonder jaar (standaard 0). */
+  yearless?: number;
+  /** Aantal meldingen: fout in de lijst zelf (standaard 0). */
+  listIssues?: number;
   /** Tekst die bij de eerste melding links of bij de onvolledige melding moet staan. */
   shows?: string;
+  /** Tekst die bij een melding rechts moet staan. */
+  rightShows?: string;
 };
 
 const CASES: Case[] = [
@@ -159,11 +167,19 @@ const CASES: Case[] = [
     list: [TWO, BAKKER],
     left: 0,
     right: 1,
+    rightShows: 'Bakker',
   },
   {
     name: 'bijna dezelfde achternaam telt niet',
     text: 'Dit blijkt uit onderzoek (Jansen, 2020).',
     list: ['Jansenius, P. (2020). Samenwerken aan beleid.'],
+    left: 1,
+    right: 1,
+  },
+  {
+    name: 'naam die begint met dezelfde letters telt niet',
+    text: 'Dit blijkt uit onderzoek (Jansenius, 2020).',
+    list: ['Jansen, J. (2020). Samenwerken aan beleid.'],
     left: 1,
     right: 1,
   },
@@ -183,7 +199,7 @@ const CASES: Case[] = [
     shows: 'staat in je lijst met 2020a',
   },
   {
-    name: 'zelfde auteur en jaar in één haakje',
+    name: 'zelfde auteur en jaar met komma in één haakje',
     text: 'Uit beide stukken blijkt dit (Jansen, 2020a, 2020b).',
     list: [YEAR_A, YEAR_B],
     left: 0,
@@ -209,6 +225,7 @@ const CASES: Case[] = [
     list: [YEAR_A, YEAR_B],
     left: 0,
     right: 1,
+    rightShows: '2020b',
   },
   {
     name: 'letter in de tekst, geen letter in de lijst',
@@ -216,6 +233,47 @@ const CASES: Case[] = [
     list: ['Jansen, J. (2020). Samenwerken aan beleid.'],
     left: 0,
     right: 0,
+  },
+  {
+    name: 'verwijzing zonder jaar',
+    text: 'Dit blijkt uit onderzoek (Jansen).',
+    list: [],
+    left: 0,
+    right: 0,
+    yearless: 1,
+    shows: 'Jansen',
+  },
+  {
+    name: 'haakje dat geen naam is',
+    text: 'Zie de tabel hierboven (zie ook de bijlage).',
+    list: [],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'secundaire bron: alleen de gelezen bron telt',
+    text: 'Dit blijkt (Jansen, 2020, zoals geciteerd in De Vries, 2021).',
+    list: [DE_VRIES],
+    left: 0,
+    right: 0,
+  },
+  {
+    name: 'twee bronnen zonder letter in de lijst',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020a).',
+    list: ['Jansen, J. (2020). Eerste stuk.', 'Jansen, J. (2020). Tweede stuk.'],
+    left: 0,
+    right: 0,
+    listIssues: 1,
+    shows: 'Zet a en b achter het jaar',
+  },
+  {
+    name: 'dezelfde regel twee keer in de lijst',
+    text: 'Dit blijkt uit onderzoek (Jansen, 2020).',
+    list: ['Jansen, J. (2020). Eerste stuk.', 'Jansen, J. (2020). Eerste stuk.'],
+    left: 0,
+    right: 0,
+    listIssues: 1,
+    shows: 'staat twee keer in je lijst',
   },
 ];
 
@@ -236,23 +294,45 @@ for (const item of CASES) {
   const left = result.missingInList.length;
   const right = result.missingInText.length;
   const part = result.partial.length;
-  const ok = left === item.left && right === item.right && part === (item.partial ?? 0);
-  const messages = [...result.missingInList, ...result.partial].map((citation) =>
+  const yearless = result.withoutYear.length;
+  const issues = result.listIssues.length;
+  const ok =
+    left === item.left &&
+    right === item.right &&
+    part === (item.partial ?? 0) &&
+    yearless === (item.yearless ?? 0) &&
+    issues === (item.listIssues ?? 0);
+  const messages = [
+    ...result.missingInList,
+    ...result.partial,
+    ...result.withoutYear,
+    ...result.listIssues.map((issue) => ({ label: issue, hint: '', fix: '' })),
+  ].map((citation) =>
     [citation.label, 'hint' in citation ? citation.hint : '', 'fix' in citation ? citation.fix : '']
       .filter(Boolean)
       .join(' '),
   );
   const same = item.shows ? messages.some((message) => message.includes(item.shows ?? '')) : true;
+  const rightOk = item.rightShows
+    ? result.missingInText.some((missed) => missed.plain.includes(item.rightShows ?? ''))
+    : true;
 
-  console.log(`${ok && same ? 'goed' : 'FOUT'}: ${item.name}`);
+  console.log(`${ok && same && rightOk ? 'goed' : 'FOUT'}: ${item.name}`);
   console.log(`  “${item.text}”`);
   console.log(
-    `  ${left} links, ${part} onvolledig, ${right} rechts (verwacht ${item.left}, ${
-      item.partial ?? 0
-    } en ${item.right})`,
+    `  ${left} links, ${part} onvolledig, ${yearless} zonder jaar, ${issues} lijst, ${right} rechts ` +
+      `(verwacht ${item.left}, ${item.partial ?? 0}, ${item.yearless ?? 0}, ${
+        item.listIssues ?? 0
+      }, ${item.right})`,
   );
   for (const citation of result.partial) {
     console.log(`    - onvolledig: ${citation.label} (${citation.fix})`);
+  }
+  for (const citation of result.withoutYear) {
+    console.log(`    - zonder jaar: ${citation.label}`);
+  }
+  for (const issue of result.listIssues) {
+    console.log(`    - lijst: ${issue}`);
   }
   if (left > 0) {
     for (const citation of result.missingInList) {
@@ -262,12 +342,13 @@ for (const item of CASES) {
 
   if (!ok) {
     problem(
-      `${item.name}: ${left}/${part}/${right}, verwacht ${item.left}/${item.partial ?? 0}/${
-        item.right
-      }`,
+      `${item.name}: ${left}/${part}/${yearless}/${issues}/${right}, verwacht ${item.left}/${
+        item.partial ?? 0
+      }/${item.yearless ?? 0}/${item.listIssues ?? 0}/${item.right}`,
     );
   }
   if (!same) problem(`${item.name}: melding zonder “${item.shows}”`);
+  if (!rightOk) problem(`${item.name}: melding rechts zonder “${item.rightShows}”`);
 }
 
 console.log(problems === 0 ? '\nAlles goed.' : `\n${problems} probleem(en) gevonden.`);
