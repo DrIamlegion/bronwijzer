@@ -103,6 +103,7 @@ scripts/
   searchCheck.ts          controle van de zoekterm en de treffers
   coverageCheck.ts        controle van de lijstcontrole (tekst tegenover lijst)
   writeCheck.ts           controle van de schrijfregels (bron-signaal, formele zin)
+  apaCheck.ts             controle van de APA-opmaak (sorteren, jaarletters, z.d.)
   thesisSample.ts         proeftekst van een scriptie voor die controle
 ```
 
@@ -113,6 +114,7 @@ npm run check:search              # lijstcontrole, zoekterm en echte treffers
 npm run check:search -- --offline # lijstcontrole en zoekterm, zonder internet
 npm run check:coverage            # alleen de lijstcontrole
 npm run check:writing             # alleen de schrijfregels
+npm run check:apa                 # alleen de APA-opmaak
 ```
 
 De zoekcontrole gebruikt vaste zinnen met een verwachting: wel of geen treffer. Draai hem na elke
@@ -128,6 +130,9 @@ geven (onderzoek, cijfer, jaartal, “volgens”) en welke formeel klinken. Ook 
 lijdende vorm, vage woorden, een te lange zin, een herhaalde zinsstart, de twee zinsstarters en de
 prompt voor de AI-chat. Draai hem na elke wijziging in `src/lib/ai.ts`.
 
+De APA-controle test sorteren, jaarletters, et al., z.d., de raadpleegdatum, cursieve titels en
+placeholders. Draai hem na elke wijziging in `src/lib/apa.ts`.
+
 ## Let op
 
 BronWijzer is een hulpmiddel en geen officiële APA-publicatie. Volg altijd de richtlijnen van je
@@ -136,4 +141,5 @@ opleiding of instelling.
 ## Automatische controle
 
 Bij elke push naar `main` draait GitHub Actions de workflow in `.github/workflows/ci.yml`.
-Die doet vier dingen: `npm ci`, `npm run check:coverage`, `npm run check:writing` en `npm run build`.
+Die doet vijf dingen: `npm ci`, `npm run check:coverage`, `npm run check:writing`, `npm run check:apa`
+en `npm run build`.

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "check:search": "npx --yes tsx scripts/coverageCheck.ts && npx --yes tsx scripts/searchCheck.ts",
     "check:coverage": "npx --yes tsx scripts/coverageCheck.ts",
+    "check:apa": "npx --yes tsx scripts/apaCheck.ts",
     "check:writing": "npx --yes tsx scripts/writeCheck.ts"
   },
   "dependencies": {

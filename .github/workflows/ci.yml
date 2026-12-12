@@ -26,5 +26,8 @@ jobs:
       - name: Controleer de schrijfregels
         run: npm run check:writing
 
+      - name: Controleer de APA-opmaak
+        run: npm run check:apa
+
       - name: Bouw de app
         run: npm run build

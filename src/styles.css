@@ -1458,6 +1458,21 @@ button {
   font-size: 10.5px;
 }
 
+.entry-check {
+  margin: 4px 0 0;
+  padding-left: 1.7em;
+  font-size: 11.4px;
+  line-height: 1.5;
+}
+
+.entry-check--ok {
+  color: #3f6b3a;
+}
+
+.entry-check--warn {
+  color: #8a5a1d;
+}
+
 .apa-row-actions {
   display: flex;
   align-items: center;

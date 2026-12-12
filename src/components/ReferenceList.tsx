@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { addYearLetters, citeFromPlain, parseAuthors, referenceListHtml, runsToHtml } from '../lib/apa';
 import { checkCoverage } from '../lib/coverage';
+import { checkEntry } from '../lib/entryCheck';
 import type { ListEntry } from '../lib/types';
 import { CopyButton, RefText } from './CopyButton';
 import { Info } from './Info';
@@ -134,13 +135,18 @@ export function ReferenceList({
           <div className="apa-page">
             <h3 className="apa-title">Literatuurlijst</h3>
             <ol className="apa-list">
-              {numbered.map((entry) => (
+              {numbered.map((entry) => {
+                const check = checkEntry(entry);
+                return (
                 <li className="apa-row" key={entry.id}>
                   <div className="apa-row-main">
                     <p className="apa-entry">
                       <RefText runs={entry.runs} />
                     </p>
                     <span className="apa-origin">{entry.origin}</span>
+                    <p className={`entry-check ${check.ok ? 'entry-check--ok' : 'entry-check--warn'}`}>
+                      {check.ok ? '✓ Compleet' : check.problems.join(' ')}
+                    </p>
                   </div>
                   <div className="apa-row-actions">
                     <CopyButton text={entry.plain} html={runsToHtml(entry.runs)} label="Kopieer" />
@@ -163,7 +169,8 @@ export function ReferenceList({
                     </button>
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ol>
           </div>
         )}

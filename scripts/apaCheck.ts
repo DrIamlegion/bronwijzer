@@ -1,0 +1,231 @@
+/**
+ * Controle van de APA-opmaak in src/lib/apa.ts.
+ *
+ *   npm run check:apa
+ *
+ * Elke regel noemt de functie, de invoer en de verwachting. Zo blijft zichtbaar
+ * of sorteren, jaarletters, et al., z.d., cursieve titels en placeholders nog
+ * werken zoals de app ze gebruikt.
+ */
+import {
+  addYearLetters,
+  authorBlock,
+  authorField,
+  citeFromPlain,
+  clean,
+  endDot,
+  inTextNames,
+  italic,
+  nlConsultDate,
+  pageLabel,
+  parseAuthors,
+  referenceListHtml,
+  runs,
+  runsToHtml,
+  sampleCitation,
+  sortKeyOf,
+  yearLabel,
+} from '../src/lib/apa';
+import type { ListEntry } from '../src/lib/types';
+
+let problems = 0;
+
+function problem(message: string) {
+  problems += 1;
+  console.log(`  FOUT: ${message}`);
+}
+
+function equal(name: string, actual: string, expected: string) {
+  const ok = actual === expected;
+  console.log(`${ok ? 'goed' : 'FOUT'}: ${name}`);
+  if (!ok) {
+    console.log(`  kreeg:     ${JSON.stringify(actual)}`);
+    console.log(`  verwacht:  ${JSON.stringify(expected)}`);
+    problem(name);
+  }
+}
+
+function check(name: string, ok: boolean, detail?: string) {
+  console.log(`${ok ? 'goed' : 'FOUT'}: ${name}`);
+  if (!ok) problem(`${name}${detail ? ` — ${detail}` : ''}`);
+}
+
+function entry(plain: string, sortKey: string, italicTitle?: string): ListEntry {
+  if (!italicTitle) {
+    return { id: plain, runs: runs(plain), plain, sortKey, origin: 'controle' };
+  }
+  const at = plain.indexOf(italicTitle);
+  return {
+    id: plain,
+    runs: runs(plain.slice(0, at), italic(italicTitle), plain.slice(at + italicTitle.length)),
+    plain,
+    sortKey,
+    origin: 'controle',
+  };
+}
+
+console.log('Controle van de APA-opmaak.\n');
+
+/* ------------------------------- Sorteren -------------------------------- */
+
+const collator = new Intl.Collator('nl', { sensitivity: 'base' });
+const sorted = ['Jansen', 'De Vries', 'Bakker', 'Centraal Bureau voor de Statistiek']
+  .sort((a, b) => collator.compare(a, b))
+  .join(' | ');
+equal(
+  'sortering op achternaam en organisatie (De Vries onder de D)',
+  sorted,
+  'Bakker | Centraal Bureau voor de Statistiek | De Vries | Jansen',
+);
+
+equal('sorteersleutel van een auteur', sortKeyOf(parseAuthors('De Vries, J.'), 'Titel'), 'De Vries');
+equal(
+  'sorteersleutel van een organisatie',
+  sortKeyOf([], 'Centraal Bureau voor de Statistiek'),
+  'Centraal Bureau voor de Statistiek',
+);
+
+/* ------------------------------- Auteurs ---------------------------------- */
+
+equal('twee auteurs scheiden met een puntkomma', parseAuthors('De Vries, J.; Jansen, P.').length + '', '2');
+equal('achternaam blijft heel', parseAuthors('De Vries, J.').map((a) => a.surname).join('; '), 'De Vries');
+equal('voorletters krijgen punten en spaties', parseAuthors('Jansen, J.P.').map((a) => a.initials).join('; '), 'J. P.');
+equal('auteursblok met twee auteurs', authorBlock(parseAuthors('Jansen, J.; De Vries, P.')), 'Jansen, J., & De Vries, P.');
+equal(
+  'ampersand voor de laatste van drie auteurs',
+  authorBlock(parseAuthors('Jansen, J.; De Vries, P.; Bakker, T.')),
+  'Jansen, J., De Vries, P., & Bakker, T.',
+);
+equal('et al. bij drie auteurs', inTextNames(parseAuthors('Jansen, J.; De Vries, P.; Bakker, T.')), 'Jansen et al.');
+equal(
+  'et al. bij vier auteurs',
+  inTextNames(parseAuthors('Jansen, J.; De Vries, P.; Bakker, T.; Smit, R.')),
+  'Jansen et al.',
+);
+equal('twee auteurs met & tussen haakjes', inTextNames(parseAuthors('Jansen, J.; De Vries, P.')), 'Jansen & De Vries');
+equal(
+  'twee auteurs met “en” in de lopende zin',
+  inTextNames(parseAuthors('Jansen, J.; De Vries, P.'), true),
+  'Jansen en De Vries',
+);
+equal('een auteur zonder voorletters', authorBlock(parseAuthors('Jansen')), 'Jansen');
+equal('auteursveld met placeholder', authorField('Jansen & De Vries'), 'Jansen, [voorletters]; De Vries, [voorletters]');
+
+/* ---------------------------- Jaar en datum ------------------------------- */
+
+equal('geen jaar wordt z.d.', yearLabel(''), 'z.d.');
+equal('jaar blijft jaar', yearLabel(' 2025 '), '2025');
+equal('raadpleegdatum met dag', nlConsultDate('2026-12-09'), '9 december 2026');
+equal('raadpleegdatum met alleen maand', nlConsultDate('2026-12'), 'december 2026');
+
+/* ------------------------------ Jaarletters ------------------------------- */
+
+const yearEntries = [
+  entry('Jansen, J. (2025). Tweede stuk over zorg. Boom.', 'Jansen'),
+  entry('Jansen, J. (2025). Eerste stuk over zorg. Boom.', 'Jansen'),
+];
+const lettered = addYearLetters(yearEntries);
+equal(
+  'jaarletters a en b op titelvolgorde',
+  lettered.map((item) => (item.plain.includes('2025a') ? 'a' : 'b')).join(''),
+  'ba',
+);
+check(
+  'jaarletter staat ook in de runs',
+  lettered.every((item) => item.runs.map((part) => part.text).join('') === item.plain),
+);
+
+const oneYear = addYearLetters([entry('Jansen, J. (2025). Eerste stuk. Boom.', 'Jansen')]);
+equal('een bron in een jaar krijgt geen letter', oneYear[0].plain, 'Jansen, J. (2025). Eerste stuk. Boom.');
+
+const differentYears = addYearLetters([
+  entry('Jansen, J. (2024). Eerste stuk. Boom.', 'Jansen'),
+  entry('Jansen, J. (2025). Tweede stuk. Boom.', 'Jansen'),
+]);
+check(
+  'verschillende jaren krijgen geen letter',
+  differentYears.every((item) => !/20\d{2}[ab]/.test(item.plain)),
+);
+
+const otherAuthor = addYearLetters([
+  entry('Jansen, J. (2025). Eerste stuk. Boom.', 'Jansen'),
+  entry('Bakker, T. (2025). Tweede stuk. Boom.', 'Bakker'),
+]);
+check(
+  'verschillende auteurs krijgen geen letter',
+  otherAuthor.every((item) => !/20\d{2}[ab]/.test(item.plain)),
+);
+
+const withItalic = entry('Jansen, J. (2025). Eerste stuk. Boom.', 'Jansen', 'Eerste stuk');
+const italicLettered = addYearLetters([withItalic, entry('Jansen, J. (2025). Tweede stuk. Boom.', 'Jansen', 'Tweede stuk')]);
+check(
+  'cursieve titel blijft cursief na de letter',
+  italicLettered.some((item) => item.runs.some((part) => part.italic && part.text.includes('Eerste stuk'))),
+);
+
+/* ------------------------- z.d. en placeholders --------------------------- */
+
+const empty = sampleCitation({ author: '', year: '', title: '', page: '' });
+equal(
+  'lege bron houdt placeholders',
+  empty.reference.map((part) => part.text).join(''),
+  '[Auteur]. (z.d.). [Titel van de bron]. [Uitgever].',
+);
+check(
+  'titel met placeholder staat cursief',
+  empty.reference.some((part) => part.italic && part.text === '[Titel van de bron]'),
+);
+equal('z.d. in de verwijzing', empty.parenthetical, '([Auteur], z.d., [Paginanummer])');
+equal('paginanummer als placeholder', pageLabel(''), '[Paginanummer]');
+equal('paginabereik krijgt pp. en een streepje', pageLabel('12-14'), 'pp. 12–14');
+equal('een pagina krijgt p.', pageLabel('7'), 'p. 7');
+
+const filled = sampleCitation({
+  author: 'De Vries, J.; Jansen, P.',
+  year: '2025',
+  title: 'Samenwerken in de zorg',
+  page: '42',
+});
+equal('verwijzing met pagina', filled.parenthetical, '(De Vries & Jansen, 2025, p. 42)');
+equal(
+  'lopende zin met pagina',
+  filled.narrative,
+  'Volgens De Vries en Jansen (2025, p. 42)',
+);
+equal(
+  'cursieve titel in de lijstregel',
+  filled.reference.map((part) => (part.italic ? `_${part.text}_` : part.text)).join(''),
+  'De Vries, J., & Jansen, P. (2025). _Samenwerken in de zorg_. [Uitgever].',
+);
+equal('sorteersleutel van de bron', filled.sortKey, 'De Vries');
+
+const manyAuthors = sampleCitation({
+  author: 'Jansen, J.; De Vries, P.; Bakker, T.',
+  year: '2024',
+  title: 'Handboek',
+  page: '',
+});
+equal('et al. in de bronverwijzing', manyAuthors.parenthetical, '(Jansen et al., 2024, [Paginanummer])');
+
+/* ------------------------------- Opmaak ---------------------------------- */
+
+const html = runsToHtml(runs('Titel: ', italic('Het boek'), '.'));
+equal('cursief wordt <em> in de opmaak', html, 'Titel: <em>Het boek</em>.');
+const listHtml = referenceListHtml([{ runs: runs('Jansen, J. (2025). ', italic('Titel'), '.') }]);
+check('lijst heeft een hanging indent', listHtml.includes('text-indent:-24pt'));
+check('lijst houdt de cursieve titel', listHtml.includes('<em>Titel</em>'));
+check('lijst is een lijst', listHtml.startsWith('<ul') && listHtml.endsWith('</ul>'));
+equal('lege ruimte wordt één spatie', clean('  Samen   werken  '), 'Samen werken');
+equal('punt wordt toegevoegd', endDot('Titel'), 'Titel.');
+equal('vraagteken blijft staan', endDot('Wat is dit?'), 'Wat is dit?');
+
+/* ------------------------------- Bestaande regel -------------------------- */
+
+const existing = citeFromPlain('De Vries, J., & Jansen, P. (2024). Samenwerken aan beleid. Boom.');
+equal('auteur uit een bestaande regel', existing.author, 'De Vries, J.; Jansen, P.');
+equal('jaar uit een bestaande regel', existing.year, '2024');
+const noDate = citeFromPlain('Jansen, J. (z.d.). Samenwerken aan beleid. Boom.');
+equal('z.d. uit een bestaande regel', noDate.year, 'z.d.');
+
+console.log(problems === 0 ? '\nAlles goed.' : `\n${problems} probleem(en) gevonden.`);
+process.exitCode = problems === 0 ? 0 : 1;
