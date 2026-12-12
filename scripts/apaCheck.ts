@@ -26,6 +26,7 @@ import {
   sortKeyOf,
   yearLabel,
 } from '../src/lib/apa';
+import { checkEntry } from '../src/lib/entryCheck';
 import type { ListEntry } from '../src/lib/types';
 
 let problems = 0;
@@ -50,9 +51,14 @@ function check(name: string, ok: boolean, detail?: string) {
   if (!ok) problem(`${name}${detail ? ` — ${detail}` : ''}`);
 }
 
-function entry(plain: string, sortKey: string, italicTitle?: string): ListEntry {
+function entry(
+  plain: string,
+  sortKey: string,
+  italicTitle?: string,
+  origin = 'controle',
+): ListEntry {
   if (!italicTitle) {
-    return { id: plain, runs: runs(plain), plain, sortKey, origin: 'controle' };
+    return { id: plain, runs: runs(plain), plain, sortKey, origin };
   }
   const at = plain.indexOf(italicTitle);
   return {
@@ -60,7 +66,7 @@ function entry(plain: string, sortKey: string, italicTitle?: string): ListEntry 
     runs: runs(plain.slice(0, at), italic(italicTitle), plain.slice(at + italicTitle.length)),
     plain,
     sortKey,
-    origin: 'controle',
+    origin,
   };
 }
 
@@ -226,6 +232,80 @@ equal('auteur uit een bestaande regel', existing.author, 'De Vries, J.; Jansen, 
 equal('jaar uit een bestaande regel', existing.year, '2024');
 const noDate = citeFromPlain('Jansen, J. (z.d.). Samenwerken aan beleid. Boom.');
 equal('z.d. uit een bestaande regel', noDate.year, 'z.d.');
+
+/* ------------------------- Controle per lijstregel ----------------------- */
+
+function problemsOf(plain: string, origin: string): string[] {
+  return checkEntry(entry(plain, 'X', undefined, origin)).problems;
+}
+
+function mentions(list: string[], part: string): boolean {
+  return list.some((item) => item.includes(part));
+}
+
+const bareWeb = problemsOf(
+  'Jansen, J. (2024). Een titel. Een site. www.example.nl',
+  'Webpagina met auteur',
+);
+check('web zonder https krijgt de melding over de URL', mentions(bareWeb, 'niet volledig'), JSON.stringify(bareWeb));
+check('web zonder https zegt niet dat de URL ontbreekt', !mentions(bareWeb, 'URL ontbreekt'), JSON.stringify(bareWeb));
+
+const fullWeb = problemsOf(
+  'Jansen, J. (2024). Een titel. Een site. https://www.example.nl',
+  'Webpagina met auteur',
+);
+check('web met https is compleet', fullWeb.length === 0, JSON.stringify(fullWeb));
+
+const newsNoUrl = problemsOf(
+  'Van Dijk, M. (2024, 3 mei). Steeds meer jongeren nemen een tussenjaar. de Volkskrant.',
+  'Online krantenartikel',
+);
+check('krantenartikel zonder URL mist de URL', mentions(newsNoUrl, 'URL ontbreekt'), JSON.stringify(newsNoUrl));
+
+const newsBareUrl = problemsOf(
+  'Van Dijk, M. (2024, 3 mei). Steeds meer jongeren nemen een tussenjaar. de Volkskrant. www.volkskrant.nl/artikel',
+  'Online krantenartikel',
+);
+check('krantenartikel zonder https krijgt de melding over de URL', mentions(newsBareUrl, 'niet volledig'), JSON.stringify(newsBareUrl));
+
+const bookNoDot = problemsOf('Jansen, J. (2025). Samenwerken aan beleid Boom.', 'Boek met 1 auteur');
+check('boek zonder punt na de titel krijgt de juiste melding', mentions(bookNoDot, 'Punt na de titel ontbreekt'), JSON.stringify(bookNoDot));
+
+const bookNoPublisher = problemsOf('Jansen, J. (2025). Samenwerken aan beleid.', 'Boek met 1 auteur');
+check('boek zonder uitgever mist de uitgever', mentions(bookNoPublisher, 'Uitgever ontbreekt'), JSON.stringify(bookNoPublisher));
+
+const bookOk = problemsOf('Jansen, J. (2025). Samenwerken aan beleid. Boom.', 'Boek met 1 auteur');
+check('boek met uitgever is compleet', bookOk.length === 0, JSON.stringify(bookOk));
+
+const journalOk = problemsOf(
+  'De Vries, J., & Jansen, P. (2020). Digitale vaardigheden van ouderen. Tijdschrift voor Gerontologie en Geriatrie, 30(5), 12–13. https://doi.org/10.1007/s41189-020-0382-8',
+  'Tijdschriftartikel (met DOI)',
+);
+check('tijdschriftartikel is compleet', journalOk.length === 0, JSON.stringify(journalOk));
+
+const journalNoName = problemsOf(
+  'De Vries, J. (2020). Titel van het artikel. https://doi.org/10.1007/s41189-020-0382-8',
+  'Tijdschriftartikel (met DOI)',
+);
+check('tijdschriftartikel zonder naam mist het tijdschrift', mentions(journalNoName, 'Tijdschriftnaam ontbreekt'), JSON.stringify(journalNoName));
+
+const noConsult = problemsOf(
+  'Milieu Centraal. (z.d.). Veelgestelde vragen. https://www.milieucentraal.nl/afval-scheiden',
+  'Webpagina zonder datum',
+);
+check('webpagina met z.d. mist de raadpleegdatum', mentions(noConsult, 'Raadpleegdatum ontbreekt'), JSON.stringify(noConsult));
+
+const video = problemsOf(
+  'NOS op 3. (2023, 14 september). Wat is de Omgevingswet? [Video]. YouTube. https://www.youtube.com/watch?v=abc123',
+  'YouTube-video',
+);
+check('“Video” tussen blokhaken is geen placeholder', video.length === 0, JSON.stringify(video));
+
+const chapterOk = problemsOf(
+  'Smit, A. (2022). Cultuur en identiteit. In Jansen, P. & De Vries, J. (Red.), Handboek sociologie (pp. 145–168). Boom.',
+  'Hoofdstuk uit een verzamelbundel',
+);
+check('hoofdstuk uit een bundel is compleet', chapterOk.length === 0, JSON.stringify(chapterOk));
 
 console.log(problems === 0 ? '\nAlles goed.' : `\n${problems} probleem(en) gevonden.`);
 process.exitCode = problems === 0 ? 0 : 1;
