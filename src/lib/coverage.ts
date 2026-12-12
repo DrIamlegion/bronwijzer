@@ -53,14 +53,17 @@ function addCitation(list: CitationDraft[], name: string, year: string) {
 function fromParentheses(text: string, list: CitationDraft[]) {
   const pattern = /\(([^()]{2,240})\)/g;
   for (const match of text.matchAll(pattern)) {
+    // De naam van het vorige deel geldt ook voor "(Jansen, 2020a; 2020b)".
+    let previousName = '';
     for (const part of match[1].split(';')) {
       const pieces = part.split(',').map((piece) => piece.trim());
       const yearIndex = pieces.findIndex((piece) => YEAR_ONLY.test(piece));
-      if (yearIndex <= 0) continue;
+      if (yearIndex < 0) continue;
+      if (yearIndex === 0 && !previousName) continue;
+      if (yearIndex > 0) previousName = pieces.slice(0, yearIndex).join(', ');
       // "(Jansen, 2020a, 2020b)" noemt twee werken van dezelfde auteur.
-      const name = pieces.slice(0, yearIndex).join(', ');
       for (const year of pieces.slice(yearIndex).filter((piece) => YEAR_ONLY.test(piece))) {
-        addCitation(list, name, year);
+        addCitation(list, previousName, year);
       }
     }
   }
