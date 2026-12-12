@@ -10,6 +10,10 @@ type Props = {
   onRemove: (id: string) => void;
   onAddDemo: () => void;
   onClear: () => void;
+  /** Spring naar de plek van een verwijzing in de tekst. */
+  onJump: (index: number) => void;
+  /** Open de invulhulp met deze naam en dit jaar. */
+  onPrefill: (author: string, year: string) => void;
 };
 
 /** Korte naam van een lijstregel, voor de controle. */
@@ -19,9 +23,27 @@ function entryLabel(entry: ListEntry): string {
   return cite.year ? `${surname} (${cite.year})` : surname;
 }
 
+/** De zin rond een plek in de tekst, kort genoeg voor een melding. */
+function sentenceAt(text: string, index: number): string {
+  let start = index;
+  while (start > 0 && !/[.!?\n]/.test(text[start - 1])) start -= 1;
+  let end = index;
+  while (end < text.length && !/[.!?\n]/.test(text[end])) end += 1;
+  const sentence = text.slice(start, end + 1).replace(/\s+/g, ' ').trim();
+  return sentence.length > 140 ? `${sentence.slice(0, 137)}…` : sentence;
+}
+
 const collator = new Intl.Collator('nl', { sensitivity: 'base' });
 
-export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: Props) {
+export function ReferenceList({
+  entries,
+  text,
+  onRemove,
+  onAddDemo,
+  onClear,
+  onJump,
+  onPrefill,
+}: Props) {
   const sorted = useMemo(
     () =>
       [...entries].sort(
@@ -38,7 +60,11 @@ export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: P
     [text, entries],
   );
   const gaps = coverage
-    ? coverage.missingInList.length + coverage.partial.length + coverage.missingInText.length
+    ? coverage.missingInList.length +
+      coverage.partial.length +
+      coverage.withoutYear.length +
+      coverage.listIssues.length +
+      coverage.missingInText.length
     : 0;
 
   return (
@@ -162,16 +188,27 @@ export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: P
                 <div className="coverage-group coverage-group--wide">
                   <h3>Onvolledige verwijzing</h3>
                   <ul className="coverage-list">
-                    {coverage.partial.slice(0, 8).map((citation) => (
+                    {coverage.partial.map((citation) => (
                       <li key={`${citation.name}-${citation.year}`}>
-                        {citation.label}
-                        <span className="coverage-hint"> — {citation.fix}</span>
+                        <span className="coverage-line">
+                          {citation.label}
+                          <span className="coverage-hint"> — {citation.fix}</span>
+                        </span>
+                        <span className="coverage-snippet">
+                          “{sentenceAt(text, citation.index)}”
+                        </span>
+                        <span className="coverage-actions">
+                          <button
+                            type="button"
+                            className="coverage-link"
+                            onClick={() => onJump(citation.index)}
+                          >
+                            Bekijk in tekst
+                          </button>
+                        </span>
                       </li>
                     ))}
                   </ul>
-                  {coverage.partial.length > 8 && (
-                    <p className="mini-hint">En nog {coverage.partial.length - 8} meer.</p>
-                  )}
                 </div>
               )}
               <div className="coverage-group">
@@ -180,16 +217,36 @@ export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: P
                   <p className="mini-hint">Elke gevonden verwijzing staat in je lijst.</p>
                 ) : (
                   <ul className="coverage-list">
-                    {coverage.missingInList.slice(0, 8).map((citation) => (
+                    {coverage.missingInList.map((citation) => (
                       <li key={`${citation.name}-${citation.year}`}>
-                        {citation.label}
-                        {citation.hint && <span className="coverage-hint"> — {citation.hint}</span>}
+                        <span className="coverage-line">
+                          {citation.label}
+                          {citation.hint && (
+                            <span className="coverage-hint"> — {citation.hint}</span>
+                          )}
+                        </span>
+                        <span className="coverage-snippet">
+                          “{sentenceAt(text, citation.index)}”
+                        </span>
+                        <span className="coverage-actions">
+                          <button
+                            type="button"
+                            className="coverage-link"
+                            onClick={() => onJump(citation.index)}
+                          >
+                            Bekijk in tekst
+                          </button>
+                          <button
+                            type="button"
+                            className="coverage-link"
+                            onClick={() => onPrefill(citation.name, citation.year)}
+                          >
+                            Vul deze bron in
+                          </button>
+                        </span>
                       </li>
                     ))}
                   </ul>
-                )}
-                {coverage.missingInList.length > 8 && (
-                  <p className="mini-hint">En nog {coverage.missingInList.length - 8} meer.</p>
                 )}
               </div>
               <div className="coverage-group">
@@ -200,15 +257,47 @@ export function ReferenceList({ entries, text, onRemove, onAddDemo, onClear }: P
                   <p className="mini-hint">Elke regel in je lijst wordt in de tekst genoemd.</p>
                 ) : (
                   <ul className="coverage-list">
-                    {coverage.missingInText.slice(0, 8).map((entry) => (
+                    {coverage.missingInText.map((entry) => (
                       <li key={entry.id}>{entryLabel(entry)}</li>
                     ))}
                   </ul>
                 )}
-                {coverage.missingInText.length > 8 && (
-                  <p className="mini-hint">En nog {coverage.missingInText.length - 8} meer.</p>
-                )}
               </div>
+              {coverage.withoutYear.length > 0 && (
+                <div className="coverage-group coverage-group--wide">
+                  <h3>Zonder jaar</h3>
+                  <ul className="coverage-list">
+                    {coverage.withoutYear.map((item) => (
+                      <li key={`${item.label}-${item.index}`}>
+                        <span className="coverage-line">
+                          {item.label}
+                          <span className="coverage-hint"> — deze verwijzing heeft geen jaar</span>
+                        </span>
+                        <span className="coverage-snippet">“{sentenceAt(text, item.index)}”</span>
+                        <span className="coverage-actions">
+                          <button
+                            type="button"
+                            className="coverage-link"
+                            onClick={() => onJump(item.index)}
+                          >
+                            Bekijk in tekst
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {coverage.listIssues.length > 0 && (
+                <div className="coverage-group coverage-group--wide">
+                  <h3>Let op in je lijst</h3>
+                  <ul className="coverage-list">
+                    {coverage.listIssues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
             <p className="mini-hint">
               Deze controle is een hulpmiddel, geen eindcontrole. Een bron die je in de tekst noemt
