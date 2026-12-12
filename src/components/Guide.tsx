@@ -2,7 +2,7 @@ const COLORS = [
   {
     tone: 'action',
     title: 'Actie nodig (oranje)',
-    body: 'Hier ontbreekt iets verplichts: een paginanummer bij een citaat, een auteur bij een jaartal, of een bron bij een losse URL.',
+    body: 'Hier is nog iets nodig: een paginanummer bij een citaat, een auteur bij een jaartal, of een bron bij een losse link.',
   },
   {
     tone: 'recommend',
@@ -71,20 +71,21 @@ export function Guide() {
       </section>
 
       <section className="panel">
-        <h2>Citaat of parafrase?</h2>
+        <h2>Letterlijk overnemen of in eigen woorden?</h2>
         <div className="guide-grid">
           <div>
-            <h3>Letterlijk citaat</h3>
+            <h3>Letterlijk overnemen (citaat)</h3>
             <p>
-              Je neemt de woorden precies over. Gebruik aanhalingstekens en noem auteur, jaar en
-              paginanummer: (De Vries, 2024, p. 18). Bij audio of video gebruik je een tijdstempel.
+              Je neemt een zin woord voor woord over. Zet het tussen aanhalingstekens en vermeld
+              altijd het paginanummer: (De Vries, 2024, p. 18). Bij audio of video gebruik je een
+              tijdstempel.
             </p>
           </div>
           <div>
-            <h3>Parafrase</h3>
+            <h3>In eigen woorden (parafrase)</h3>
             <p>
-              Je schrijft de inhoud in je eigen woorden. Geen aanhalingstekens, wel auteur en jaar:
-              (De Vries, 2024).
+              Je vertelt het idee van iemand anders in je eigen woorden. Geen aanhalingstekens
+              nodig, wél een bron: (De Vries, 2024).
             </p>
           </div>
         </div>
@@ -92,6 +93,25 @@ export function Guide() {
           Elke verwijzing in de tekst hoort precies één keer in je literatuurlijst. En andersom. De
           knop ‘Controle’ bij je lijst zoekt de verschillen.
         </p>
+      </section>
+
+      <section className="panel">
+        <h2>Moeilijke woorden, kort uitgelegd</h2>
+        <ul className="rules">
+          <li>
+            <strong>DOI</strong> — de vaste digitale code van een artikel. Die begint meestal met
+            10.xxxx en blijft altijd werken.
+          </li>
+          <li>
+            <strong>Hanging indent</strong> — de tweede en elke volgende regel van een lijstregel
+            springen in. Zo zie je snel waar een nieuwe bron begint.
+          </li>
+          <li>
+            <strong>Bron via een andere bron</strong> — je leest een boek of artikel waarin iemand
+            een andere bron aanhaalt. In je literatuurlijst zet je alleen de bron die je zelf hebt
+            gelezen.
+          </li>
+        </ul>
       </section>
 
       <section className="panel">
