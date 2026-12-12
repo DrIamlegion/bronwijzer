@@ -62,6 +62,12 @@ const CASES: Case[] = [
     formal: true,
   },
   {
+    text: 'Derhalve is dit niet nodig.',
+    signal: false,
+    formal: true,
+    note: 'Eén formeel woord is genoeg.',
+  },
+  {
     text: 'Tevens wordt hierbij vermeld dat de bijlage als volgt werkt.',
     signal: false,
     formal: true,
