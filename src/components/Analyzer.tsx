@@ -46,6 +46,7 @@ const KIND_LABEL: Record<string, string> = {
   ampersand: '& in de lopende tekst',
   enInside: '‘en’ tussen haakjes',
   firstnames: 'Voornamen in de verwijzing',
+  year: 'Jaartal ontbreekt',
 };
 
 const GROUP_LABEL: Record<string, string> = {

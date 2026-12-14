@@ -331,6 +331,31 @@ check(
   JSON.stringify(particleSurname.map((advice) => advice.kind)),
 );
 
+const noYear = analyse(
+  'Uit het boek blijkt dat samenwerken helpt (Van Oudenhoven & Van der Zee).',
+).advices;
+check(
+  'verwijzing zonder jaar geeft een melding',
+  noYear.some((advice) => advice.kind === 'year'),
+  JSON.stringify(noYear.map((advice) => advice.kind)),
+);
+const withYear = analyse(
+  'Uit het boek blijkt dat samenwerken helpt (Van Oudenhoven & Van der Zee, 2019).',
+).advices;
+check(
+  'verwijzing met jaar geeft geen melding over het jaar',
+  !withYear.some((advice) => advice.kind === 'year'),
+  JSON.stringify(withYear.map((advice) => advice.kind)),
+);
+const noYearWithZd = analyse(
+  'Uit het boek blijkt dat samenwerken helpt (Van Oudenhoven & Van der Zee, z.d.).',
+).advices;
+check(
+  'z.d. geeft geen melding over het jaar',
+  !noYearWithZd.some((advice) => advice.kind === 'year'),
+  JSON.stringify(noYearWithZd.map((advice) => advice.kind)),
+);
+
 /* ------------------------- Controle per lijstregel ----------------------- */
 
 function problemsOf(plain: string, origin: string): string[] {

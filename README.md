@@ -12,7 +12,8 @@ De app is **read-only**: je document wordt nooit aangepast. Je kopieert alleen w
   een kleur: oranje voor actie nodig, blauw voor bron aanbevolen, groen voor compleet.
   Bij elk punt zie je waarom, twee varianten voor in de tekst en de APA-lijstregel. De app let ook
   op een citaat van 40 woorden of meer (blokcitaat), een punt vóór de bronvermelding, ‘&’ en ‘en’
-  op de verkeerde plek, voornamen in de verwijzing en een ontbrekend paginanummer. Bij een
+  op de verkeerde plek, voornamen in de verwijzing, een ontbrekend jaartal en een ontbrekend
+  paginanummer. Bij een
   webpagina mag je ‘par. 1’ invullen. Een regel met ‘Opgehaald van’ krijgt een APA 6-melding.
 - **Oefenen met instinkers** — laad de oefentekst uit een hbo-opdracht en zoek de vijf APA-fouten:
   een titel in plaats van de organisatie met de punt vóór de haakjes, een boekcitaat zonder

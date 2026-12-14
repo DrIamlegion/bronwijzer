@@ -67,6 +67,12 @@ export function apaRule(kind: Advice['kind'], context: RuleContext): ApaRule {
         wrong: `(Jan Pieter van Oudenhoven, ${year})`,
         right: `(Van Oudenhoven, ${year})`,
       };
+    case 'year':
+      return {
+        rule: 'Een verwijzing heeft altijd een jaar. Weet je het jaar niet? Gebruik dan z.d. (zonder datum).',
+        wrong: '(Van Oudenhoven & Van der Zee)',
+        right: '(Van Oudenhoven & Van der Zee, 2019) of (Van Oudenhoven & Van der Zee, z.d.)',
+      };
     case 'claim':
       return {
         rule: 'Een feit of cijfer van iemand anders krijgt altijd een bron. Zo kan de lezer het controleren.',

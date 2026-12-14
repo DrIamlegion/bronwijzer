@@ -59,7 +59,9 @@ export function buildControlSummary({
                     ? '‘en’ tussen haakjes'
                     : advice.kind === 'firstnames'
                       ? 'Voornamen in de verwijzing'
-                      : 'Parafrase zonder bron';
+                      : advice.kind === 'year'
+                        ? 'Verwijzing zonder jaar'
+                        : 'Parafrase zonder bron';
     kinds.set(label, (kinds.get(label) ?? 0) + 1);
   }
 

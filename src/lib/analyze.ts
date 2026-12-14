@@ -9,6 +9,7 @@ export type SentenceKind =
   | 'ampersand'
   | 'enInside'
   | 'firstnames'
+  | 'year'
   | 'ok';
 
 /** Drie kleurgroepen: actie nodig, bron aanbevolen, compleet. */
@@ -23,6 +24,7 @@ export function groupOf(kind: SentenceKind): KindGroup | null {
     case 'ampersand':
     case 'enInside':
     case 'firstnames':
+    case 'year':
       return 'action';
     case 'claim':
     case 'paraphrase':
@@ -152,6 +154,27 @@ function looksLikeFullName(value: string): boolean {
             /^\p{Lu}/u.test(before) && !NAME_PARTICLES.has(before.toLowerCase()),
         ),
   );
+}
+
+/** Staat er een verwijzing tussen haakjes zonder jaar, zoals (Jansen & De Vries)? */
+function hasCitationWithoutYear(sentence: string): boolean {
+  for (const match of sentence.matchAll(/\(([^()]{3,160})\)/g)) {
+    const inner = match[1].trim();
+    if (!inner) continue;
+    // Een jaartal of z.d. maakt de verwijzing compleet genoeg voor deze controle.
+    if (/(?:19|20)\d{2}|\bz\.d\.|\bs\.d\./i.test(inner)) continue;
+    if (!/^\p{Lu}/u.test(inner)) continue;
+    if (/\bet al\.?/iu.test(inner)) return true;
+    // Twee auteurs met & of en, zonder jaar.
+    if (
+      /\p{Lu}[\p{L}’'.-]*(?:\s+(?:van|der|den|de|von|la|le|du|di|da|ter|ten)\b[\p{L}’'.-]*)*\s*(?:&|\ben\b)\s*\p{Lu}/u.test(
+        inner,
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Staan er voornamen in een verwijzing tussen haakjes? */
@@ -294,6 +317,7 @@ function judge(sentence: string): Verdict | null {
   const ampersand = AMPERSAND_NAME.test(outsideParentheses(sentence));
   const enInside = EN_INSIDE.test(sentence);
   const firstNames = hasFirstNames(sentence);
+  const missingYear = !hasCitation && hasCitationWithoutYear(sentence);
 
   if (isQuote && !hasCitation) {
     return {
@@ -413,6 +437,19 @@ function judge(sentence: string): Verdict | null {
       ampersand: true,
       enInside,
       firstNames,
+    };
+  }
+
+  if (missingYear) {
+    return {
+      kind: 'year',
+      group: 'action',
+      badge: 'Jaartal ontbreekt',
+      reason:
+        'Je noemt de auteurs, maar niet het jaar. Zonder jaar kan de lezer de bron niet vinden.',
+      hint: 'Zet het jaar erbij: (Van Oudenhoven & Van der Zee, 2019). Weet je het jaar niet? Gebruik dan z.d.: (Van Oudenhoven & Van der Zee, z.d.).',
+      severity: 89,
+      hasCitation: false,
     };
   }
 
