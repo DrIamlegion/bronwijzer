@@ -356,6 +356,47 @@ check(
   JSON.stringify(noYearWithZd.map((advice) => advice.kind)),
 );
 
+const oneAuthorNoYear = analyse(
+  'Uit het boek blijkt dat samenwerken helpt (Jansen).',
+).advices;
+check(
+  'verwijzing met één auteur zonder jaar geeft een melding',
+  oneAuthorNoYear.some((advice) => advice.kind === 'year'),
+  JSON.stringify(oneAuthorNoYear.map((advice) => advice.kind)),
+);
+const oneAuthorWithYear = analyse(
+  'Uit het boek blijkt dat samenwerken helpt (Jansen, 2019).',
+).advices;
+check(
+  'verwijzing met één auteur en jaar geeft geen melding over het jaar',
+  !oneAuthorWithYear.some((advice) => advice.kind === 'year'),
+  JSON.stringify(oneAuthorWithYear.map((advice) => advice.kind)),
+);
+const oneAuthorWithZd = analyse(
+  'Uit het boek blijkt dat samenwerken helpt (Jansen, z.d.).',
+).advices;
+check(
+  'verwijzing met één auteur en z.d. geeft geen melding over het jaar',
+  !oneAuthorWithZd.some((advice) => advice.kind === 'year'),
+  JSON.stringify(oneAuthorWithZd.map((advice) => advice.kind)),
+);
+const particleNoYear = analyse(
+  'Uit het boek blijkt dat samenwerken helpt (Van der Zee).',
+).advices;
+check(
+  'verwijzing met achternaam en tussenvoegsel zonder jaar geeft een melding',
+  particleNoYear.some((advice) => advice.kind === 'year'),
+  JSON.stringify(particleNoYear.map((advice) => advice.kind)),
+);
+const abbreviationNoYear = analyse(
+  'De studenten werken samen in projectgroepen (EHV).',
+).advices;
+check(
+  'afkorting tussen haakjes geeft geen melding over het jaar',
+  !abbreviationNoYear.some((advice) => advice.kind === 'year'),
+  JSON.stringify(abbreviationNoYear.map((advice) => advice.kind)),
+);
+
 /* ------------------------- Controle per lijstregel ----------------------- */
 
 function problemsOf(plain: string, origin: string): string[] {

@@ -156,7 +156,32 @@ function looksLikeFullName(value: string): boolean {
   );
 }
 
-/** Staat er een verwijzing tussen haakjes zonder jaar, zoals (Jansen & De Vries)? */
+/** Woorden die op een naam lijken, maar het niet zijn. */
+const NOT_A_NAME =
+  /^(?:zie|vgl|vergelijk|bijvoorbeeld|dus|kortom|hierboven|tabel|figuur|bijlage|hoofdstuk|paragraaf|pagina|stap|deel|dit|dat|deze|die|het|de|een)$/i;
+
+/** Afkortingen als EHV, AI en CBS zijn vaak geen bron met een jaar. */
+const ABBREVIATION = /^[^a-z]+$/;
+
+/** Lijkt de inhoud van het haakje op één auteursnaam, zoals (Jansen) of (Van der Zee)? */
+function looksLikeSingleAuthor(inner: string): boolean {
+  const clean = inner.replace(/[.,;]+$/g, '').trim();
+  if (clean.length < 3 || NOT_A_NAME.test(clean) || ABBREVIATION.test(clean)) return false;
+  const words = clean.split(/\s+/);
+  if (words.length === 1) {
+    // Eén woord met een hoofdletter en kleine letters, zoals Jansen.
+    return /^\p{Lu}[\p{L}’'.-]*\p{Ll}[\p{L}’'.-]*$/u.test(clean);
+  }
+  if (words.length > 4) return false;
+  const isParticle = (word: string) => NAME_PARTICLES.has(word.toLowerCase());
+  // “Van der Zee” en “De Vries” hebben een tussenvoegsel. “Hoge Raad” niet.
+  if (!words.some(isParticle)) return false;
+  return words.every(
+    (word, index) => /^\p{Lu}[\p{Ll}’'.-]+$/u.test(word) || (index > 0 && isParticle(word)),
+  );
+}
+
+/** Staat er een verwijzing tussen haakjes zonder jaar, zoals (Jansen) of (Van Oudenhoven & Van der Zee)? */
 function hasCitationWithoutYear(sentence: string): boolean {
   for (const match of sentence.matchAll(/\(([^()]{3,160})\)/g)) {
     const inner = match[1].trim();
@@ -173,6 +198,8 @@ function hasCitationWithoutYear(sentence: string): boolean {
     ) {
       return true;
     }
+    // Eén auteur zonder jaar, zoals (Jansen).
+    if (looksLikeSingleAuthor(inner)) return true;
   }
   return false;
 }
@@ -446,8 +473,8 @@ function judge(sentence: string): Verdict | null {
       group: 'action',
       badge: 'Jaartal ontbreekt',
       reason:
-        'Je noemt de auteurs, maar niet het jaar. Zonder jaar kan de lezer de bron niet vinden.',
-      hint: 'Zet het jaar erbij: (Van Oudenhoven & Van der Zee, 2019). Weet je het jaar niet? Gebruik dan z.d.: (Van Oudenhoven & Van der Zee, z.d.).',
+        'Je noemt een auteur, maar niet het jaar. Zonder jaar kan de lezer de bron niet vinden.',
+      hint: 'Zet het jaar erbij: (Jansen, 2019) of (Jansen & De Vries, 2019). Weet je het jaar niet? Gebruik dan z.d.: (Jansen, z.d.).',
       severity: 89,
       hasCitation: false,
     };

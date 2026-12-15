@@ -70,8 +70,8 @@ export function apaRule(kind: Advice['kind'], context: RuleContext): ApaRule {
     case 'year':
       return {
         rule: 'Een verwijzing heeft altijd een jaar. Weet je het jaar niet? Gebruik dan z.d. (zonder datum).',
-        wrong: '(Van Oudenhoven & Van der Zee)',
-        right: '(Van Oudenhoven & Van der Zee, 2019) of (Van Oudenhoven & Van der Zee, z.d.)',
+        wrong: '(Jansen)',
+        right: '(Jansen, 2019) of (Jansen, z.d.)',
       };
     case 'claim':
       return {
